@@ -865,15 +865,78 @@ svg {
   line-height: 1.65;
 }
 
-.moments-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.moments-carousel {
+  position: relative;
+  margin-top: 18px;
+}
+
+.moments-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.carousel-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--forest-deep);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.carousel-arrow:hover:not(:disabled) {
+  background: var(--forest-deep);
+  color: var(--paper);
+}
+
+.carousel-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.carousel-arrow:focus-visible {
+  outline: 2px solid var(--forest-deep);
+  outline-offset: 2px;
+}
+
+.moments-track {
+  display: flex;
   gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.moments-track::-webkit-scrollbar {
+  display: none;
+}
+
+.moments-track:focus-visible {
+  outline: 2px solid var(--forest-deep);
+  outline-offset: 4px;
+  border-radius: 20px;
 }
 
 .moment-card {
   display: flex;
+  flex: 0 0 calc((100% - 54px) / 4);
   flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -947,19 +1010,6 @@ svg {
   color: var(--ink-soft);
   font-size: 0.82rem;
   line-height: 1.55;
-}
-
-.moments-credit {
-  margin: 14px 0 0;
-  color: var(--ink-faint);
-  font-size: 0.7rem;
-  line-height: 1.55;
-}
-
-.moments-credit a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* ---------- New activity: aside photo ---------- */
@@ -2633,8 +2683,8 @@ iframe.receipt-preview-frame {
     align-items: start;
   }
 
-  .moments-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .moment-card {
+    flex-basis: calc((100% - 18px) / 2);
   }
 }
 
@@ -2806,8 +2856,8 @@ iframe.receipt-preview-frame {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .moments-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .moment-card {
+    flex-basis: 82%;
   }
 }
 

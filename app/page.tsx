@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import {
@@ -14,6 +13,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { MomentsCarousel } from "@/components/MomentsCarousel";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ActivityCategoryIcon, categorySlug } from "@/components/categoryMeta";
 import { currencyName } from "@/lib/currency";
@@ -393,36 +393,7 @@ export default async function HomePage() {
             </p>
           </div>
         </div>
-        <div className="moments-grid">
-          {MOMENTS.map((moment) => (
-            <figure key={moment.src} className="moment-card">
-              <div className="moment-photo">
-                <span className="moment-tag">{moment.tag}</span>
-                <Image
-                  src={moment.src}
-                  alt={moment.alt}
-                  width={1200}
-                  height={900}
-                  sizes="(max-width: 620px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                />
-              </div>
-              <figcaption className="moment-caption">
-                <h3>{moment.title}</h3>
-                <p>{moment.caption}</p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-        <p className="moments-credit">
-          Photos via Wikimedia Commons and Flickr: &ldquo;Sapulpa, Oklahoma
-          LDS Chapel&rdquo; and &ldquo;LDS Chapel&rdquo; by mbush_utah (CC BY
-          2.0); &ldquo;Potluck with Friends&rdquo; by San Bernardino National
-          Forest (public domain); &ldquo;MAINS SERVIABLES 2008&rdquo; by
-          MTPICHON (public domain); &ldquo;Campfire in Greenbelt Park&rdquo;
-          by NPS (public domain); &ldquo;BYU Women&apos;s Conference
-          service&rdquo; by Ben P L (CC BY-SA 2.0); &ldquo;USMC-120428-M-6457B-001&rdquo;
-          by Cpl. Michelle S. Brinn, USMC (public domain).
-        </p>
+        <MomentsCarousel moments={MOMENTS} />
       </section>
 
       <section id="activities" className="activities-section" aria-labelledby="activities-heading">
