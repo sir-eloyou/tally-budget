@@ -22,7 +22,7 @@
 
 ## 🌐 Live
 
-**https://protect-church-budget.vercel.app**
+**https://protect-church-funds.vercel.app**
 
 ## 🚀 Getting started
 
