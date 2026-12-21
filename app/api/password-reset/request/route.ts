@@ -1,18 +1,28 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
-import {
-  generateToken,
-  isResetSessionId,
-  isSameOrigin,
-  resetSessionId,
-} from "@/lib/auth";
+import { isSameOrigin } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { sendPasswordResetEmail } from "@/lib/supabaseAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const RESET_HOURS = 1;
+function siteOrigin(request: Request): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const host = forwardedHost || request.headers.get("host");
+  if (host) {
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    const proto =
+      forwardedProto?.split(",")[0].trim() ||
+      (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+  return new URL(request.url).origin;
+}
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return jsonError("Cross-site request blocked.", 403);
@@ -24,44 +34,48 @@ export async function POST(request: Request) {
     typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email) return jsonError("Enter your email address.", 400);
 
-  const token = generateToken();
-  const now = new Date();
-  const expires = new Date(now.getTime() + RESET_HOURS * 60 * 60 * 1000);
-
-  const found = await mutateDb((db) => {
-    const user = db.users.find(
+  const user = await mutateDb((db) => {
+    const found = db.users.find(
       (item) => item.email.toLowerCase() === email && item.active,
     );
-    if (!user) return false;
+    if (!found) return null;
 
-    // Only one live reset link per account.
-    db.sessions = db.sessions.filter(
-      (session) =>
-        !(session.userId === user.id && isResetSessionId(session.id)),
-    );
-    db.sessions.push({
-      id: resetSessionId(token),
-      userId: user.id,
-      createdAt: now.toISOString(),
-      expiresAt: expires.toISOString(),
-    });
     db.audit.push({
       id: randomUUID(),
-      at: now.toISOString(),
-      actorId: user.id,
-      actorName: user.name,
-      actorRole: user.role,
+      at: new Date().toISOString(),
+      actorId: found.id,
+      actorName: found.name,
+      actorRole: found.role,
       action: "password.reset.request",
       entityType: "user",
-      entityId: user.id,
-      summary: `Requested a password reset for ${user.email}`,
+      entityId: found.id,
+      summary: `Requested a password reset for ${found.email}`,
     });
-    return true;
+    return { id: found.id, email: found.email };
   });
 
-  // Don't leak whether an account exists; only return the token if it did.
-  if (!found) {
-    return NextResponse.json({ ok: true });
+  // Don't leak whether an account exists.
+  if (!user) return NextResponse.json({ ok: true });
+
+  if (!isSupabaseConfigured()) {
+    return jsonError("Password reset email is not configured.", 503);
   }
-  return NextResponse.json({ ok: true, token });
+
+  try {
+    await sendPasswordResetEmail(
+      user.email,
+      `${siteOrigin(request)}/reset-password/confirm`,
+    );
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : "";
+    const limited = /rate|limit|too many/i.test(message);
+    return jsonError(
+      limited
+        ? "Too many reset emails were requested. Wait a little and try again."
+        : "Could not send the reset email right now. Please try again later.",
+      limited ? 429 : 503,
+    );
+  }
+
+  return NextResponse.json({ ok: true });
 }

@@ -1,18 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
-import {
-  createSession,
-  isResetSessionId,
-  isSameOrigin,
-  resetSessionId,
-  toPublicUser,
-} from "@/lib/auth";
+import { createSession, isSameOrigin, toPublicUser } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { setAuthPassword, verifyRecoveryToken } from "@/lib/supabaseAuth";
 import { hashPassword } from "@/lib/password";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const INVALID_LINK =
+  "This reset link is invalid or has expired. Request a new one.";
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return jsonError("Cross-site request blocked.", 403);
@@ -20,40 +19,36 @@ export async function POST(request: Request) {
   const body = await readJsonObject(request);
   if (!body) return jsonError("Invalid request body.", 400);
 
-  const token = typeof body.token === "string" ? body.token : "";
+  const accessToken =
+    typeof body.accessToken === "string" ? body.accessToken : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!token) return jsonError("This reset link is incomplete.", 400);
+  if (!accessToken) return jsonError(INVALID_LINK, 400);
   if (password.length < 8) {
     return jsonError("Choose a password with at least 8 characters.", 400);
   }
+  if (!isSupabaseConfigured()) {
+    return jsonError("Password reset is not configured.", 503);
+  }
+
+  const identity = await verifyRecoveryToken(accessToken);
+  if (!identity) return jsonError(INVALID_LINK, 400);
 
   const passwordHash = await hashPassword(password);
   const now = new Date();
 
   const result = await mutateDb((db) => {
-    const resetSession = db.sessions.find(
-      (session) =>
-        session.id === resetSessionId(token) &&
-        new Date(session.expiresAt).getTime() > now.getTime(),
-    );
-    if (!resetSession) {
-      return { error: "This reset link is invalid or has expired. Request a new one." };
-    }
     const user = db.users.find(
-      (item) => item.id === resetSession.userId && item.active,
+      (item) =>
+        item.email.toLowerCase() === identity.email && item.active,
     );
-    if (!user) {
-      return { error: "This reset link is invalid or has expired. Request a new one." };
-    }
+    if (!user) return { error: INVALID_LINK };
 
     user.passwordHash = passwordHash;
     user.resetTokenHash = null;
     user.resetExpiresAt = null;
-    db.sessions = db.sessions.filter(
-      (session) =>
-        !(session.userId === user.id && isResetSessionId(session.id)),
-    );
+    // Any outstanding reset or sign-in sessions no longer apply.
+    db.sessions = db.sessions.filter((session) => session.userId !== user.id);
     db.audit.push({
       id: randomUUID(),
       at: now.toISOString(),
@@ -69,9 +64,10 @@ export async function POST(request: Request) {
   });
 
   if ("error" in result) {
-    return jsonError(result.error ?? "Could not reset the password.", 400);
+    return jsonError(result.error ?? INVALID_LINK, 400);
   }
 
+  await setAuthPassword(identity.authUserId, password);
   await createSession(result.user.id, request);
   return NextResponse.json({ user: toPublicUser(result.user) }, { status: 200 });
 }

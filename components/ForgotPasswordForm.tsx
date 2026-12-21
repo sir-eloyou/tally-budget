@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { ArrowRight, CircleAlert, LoaderCircle, MailCheck } from "lucide-react";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
-  const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -26,18 +25,17 @@ export function ForgotPasswordForm() {
         body: JSON.stringify({ email: email.trim() }),
       });
       const result = (await response.json().catch(() => null)) as
-        | { ok?: boolean; token?: string; error?: string }
+        | { ok?: boolean; error?: string }
         | null;
       if (!response.ok) {
-        throw new Error(result?.error || "Could not request a reset link.");
+        throw new Error(result?.error || "Could not send the reset email.");
       }
-      setToken(result?.token ?? null);
       setDone(true);
     } catch (caught) {
       setError(
         caught instanceof Error
           ? caught.message
-          : "Could not request a reset link. Please try again.",
+          : "Could not send the reset email. Please try again.",
       );
     } finally {
       setSubmitting(false);
@@ -47,19 +45,14 @@ export function ForgotPasswordForm() {
   if (done) {
     return (
       <div className="auth-form">
-        <p className="auth-hint">
-          If an account exists for that email, use the link below to reset your
-          password. The link expires in one hour.
-        </p>
-        {token ? (
-          <a
-            href={`/reset-password/${token}`}
-            className="button button-primary button-large auth-submit"
-          >
-            Reset your password
-            <ArrowRight size={18} aria-hidden="true" />
-          </a>
-        ) : null}
+        <div className="alert alert-success" role="status">
+          <MailCheck size={17} aria-hidden="true" />
+          <span>
+            If an account exists for that email, we&apos;ve sent a link to reset
+            your password. Check your inbox (and spam), then open the link to
+            choose a new password.
+          </span>
+        </div>
       </div>
     );
   }

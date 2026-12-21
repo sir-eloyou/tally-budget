@@ -16,18 +16,6 @@ export function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-// Password reset links are stored as session rows whose id is prefixed, so they
-// work with the existing schema and can never be mistaken for a login session.
-const RESET_SESSION_PREFIX = "reset:";
-
-export function resetSessionId(token: string): string {
-  return RESET_SESSION_PREFIX + hashToken(token);
-}
-
-export function isResetSessionId(id: string): boolean {
-  return id.startsWith(RESET_SESSION_PREFIX);
-}
-
 export function toPublicUser(user: User): PublicUser {
   const { passwordHash: _passwordHash, ...publicUser } = user;
   return publicUser;

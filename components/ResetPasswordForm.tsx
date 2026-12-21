@@ -1,19 +1,41 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
 
-interface ResetPasswordFormProps {
-  token: string;
+type LinkState = "checking" | "ready" | "invalid";
+
+function readRecoveryToken(): string | null {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (!hash) return null;
+  const params = new URLSearchParams(hash);
+  if (params.get("error")) return null;
+  return params.get("access_token");
 }
 
-export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+export function ResetPasswordForm() {
   const router = useRouter();
+  const [linkState, setLinkState] = useState<LinkState>("checking");
+  const [accessToken, setAccessToken] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Supabase puts the recovery session in the URL fragment; read it once.
+  useEffect(() => {
+    const token = readRecoveryToken();
+    if (token) {
+      setAccessToken(token);
+      setLinkState("ready");
+      // Keep it out of the address bar and history.
+      window.history.replaceState(null, "", window.location.pathname);
+    } else {
+      setLinkState("invalid");
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,7 +54,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       const response = await fetch("/api/password-reset/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ accessToken, password }),
       });
       const result = (await response.json().catch(() => null)) as
         | { error?: string }
@@ -50,6 +72,34 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       );
       setSubmitting(false);
     }
+  }
+
+  if (linkState === "checking") {
+    return (
+      <div className="auth-form">
+        <p className="auth-hint">Checking your reset link…</p>
+      </div>
+    );
+  }
+
+  if (linkState === "invalid") {
+    return (
+      <div className="auth-form">
+        <div className="alert alert-error" role="alert">
+          <CircleAlert size={17} aria-hidden="true" />
+          <span>
+            This reset link is invalid or has expired. Request a new one.
+          </span>
+        </div>
+        <Link
+          href="/forgot-password"
+          className="button button-primary button-large auth-submit"
+        >
+          Request a new link
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+    );
   }
 
   return (
