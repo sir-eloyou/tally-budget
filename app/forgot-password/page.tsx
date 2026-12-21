@@ -18,6 +18,7 @@ export default function ForgotPasswordPage() {
         </>
       }
       intro="Enter the email on your account and we'll give you a link to choose a new password."
+      back={{ href: "/login", label: "Back to sign in" }}
     >
       <ForgotPasswordForm />
     </AuthLayout>

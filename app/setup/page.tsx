@@ -18,6 +18,7 @@ export default async function SetupPage() {
         </>
       }
       intro="Create the first account for this ward. The bishopric sets budget allocations and approves activities; the ward clerk verifies receipts and manages accounts."
+      back={{ href: "/login", label: "Back to sign in" }}
     >
       <SetupForm />
     </AuthLayout>

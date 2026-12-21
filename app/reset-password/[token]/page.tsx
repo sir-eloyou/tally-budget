@@ -37,6 +37,7 @@ export default async function ResetPasswordPage({
           </>
         }
         intro="It may have expired or already been used. Request a new reset link to try again."
+        back={{ href: "/login", label: "Back to sign in" }}
       >
         <div className="auth-form">
           <Link href="/forgot-password" className="button button-primary button-large auth-submit">
@@ -56,6 +57,7 @@ export default async function ResetPasswordPage({
         </>
       }
       intro="Enter a new password for your account. You'll be signed in automatically."
+      back={{ href: "/login", label: "Back to sign in" }}
     >
       <ResetPasswordForm token={token} />
     </AuthLayout>
