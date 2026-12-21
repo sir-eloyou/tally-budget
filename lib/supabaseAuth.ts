@@ -45,6 +45,21 @@ export async function verifyRecoveryToken(
   return { authUserId: data.user.id, email: data.user.email.toLowerCase() };
 }
 
+/**
+ * The `?token_hash=` form of the recovery link (the layout recommended for
+ * server-side apps) is verified with verifyOtp instead of reading a fragment.
+ */
+export async function verifyRecoveryTokenHash(
+  tokenHash: string,
+): Promise<RecoveryIdentity | null> {
+  const { data, error } = await supabase.auth.verifyOtp({
+    type: "recovery",
+    token_hash: tokenHash,
+  });
+  if (error || !data.user?.email) return null;
+  return { authUserId: data.user.id, email: data.user.email.toLowerCase() };
+}
+
 /** Keep the mirrored Auth password in step; failure here is not fatal. */
 export async function setAuthPassword(
   authUserId: string,

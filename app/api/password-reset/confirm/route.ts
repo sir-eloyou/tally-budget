@@ -4,7 +4,11 @@ import { jsonError, readJsonObject } from "@/lib/api";
 import { createSession, isSameOrigin, toPublicUser } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { setAuthPassword, verifyRecoveryToken } from "@/lib/supabaseAuth";
+import {
+  setAuthPassword,
+  verifyRecoveryToken,
+  verifyRecoveryTokenHash,
+} from "@/lib/supabaseAuth";
 import { hashPassword } from "@/lib/password";
 
 export const runtime = "nodejs";
@@ -21,9 +25,11 @@ export async function POST(request: Request) {
 
   const accessToken =
     typeof body.accessToken === "string" ? body.accessToken : "";
+  const tokenHash =
+    typeof body.tokenHash === "string" ? body.tokenHash : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!accessToken) return jsonError(INVALID_LINK, 400);
+  if (!accessToken && !tokenHash) return jsonError(INVALID_LINK, 400);
   if (password.length < 8) {
     return jsonError("Choose a password with at least 8 characters.", 400);
   }
@@ -31,7 +37,9 @@ export async function POST(request: Request) {
     return jsonError("Password reset is not configured.", 503);
   }
 
-  const identity = await verifyRecoveryToken(accessToken);
+  const identity = tokenHash
+    ? await verifyRecoveryTokenHash(tokenHash)
+    : await verifyRecoveryToken(accessToken);
   if (!identity) return jsonError(INVALID_LINK, 400);
 
   const passwordHash = await hashPassword(password);

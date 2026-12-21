@@ -3,7 +3,7 @@ import "@fontsource-variable/fraunces";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Plus, ReceiptText } from "lucide-react";
+import { GitBranch, Heart, Mail, Plus, ReceiptText } from "lucide-react";
 import { SignOutButton } from "@/components/SignOutButton";
 import { getCurrentUser } from "@/lib/auth";
 import { canManageTeam, canViewFinancials } from "@/lib/permissions";
@@ -12,8 +12,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Tally — ward activity budgets with receipts",
-    template: "%s · Tally",
+    default: "Protect Church Funds — ward activity budgets with receipts",
+    template: "%s · Protect Church Funds",
   },
   description:
     "Plan a Latter-day Saint ward or auxiliary activity, set a budget, and record every expense with its receipt attached. No receipt, no expense.",
@@ -42,11 +42,15 @@ export default async function RootLayout({
       <body>
         <header className="site-header">
           <div className="container header-inner">
-            <Link href={user ? "/" : "/login"} className="brand" aria-label="Tally home">
+            <Link
+              href={user ? "/" : "/login"}
+              className="brand"
+              aria-label="Protect Church Funds home"
+            >
               <span className="brand-mark" aria-hidden="true">
                 <ReceiptText size={20} strokeWidth={2.4} />
               </span>
-              <span className="brand-name">Tally</span>
+              <span className="brand-name">Protect Church Funds</span>
               <span className="brand-tag">ward activity budgets</span>
             </Link>
 
@@ -97,16 +101,51 @@ export default async function RootLayout({
 
         <footer className="site-footer">
           <div className="container footer-inner">
-            <div className="footer-copy">
-              <span className="footer-brand">Tally</span>
-              <span className="footer-tagline">
+            <div className="footer-lead">
+              <Link href={user ? "/" : "/login"} className="footer-brand-link">
+                <span className="footer-mark" aria-hidden="true">
+                  <ReceiptText size={18} strokeWidth={2.4} />
+                </span>
+                <span className="footer-brand">Protect Church Funds</span>
+              </Link>
+              <p className="footer-tagline">
                 Ward activity budgets, with a receipt for every expense.
+              </p>
+              <p className="footer-vibe">
+                <Heart size={13} strokeWidth={2.6} aria-hidden="true" />
+                Vibe coded by Angelo Caringal
+              </p>
+            </div>
+
+            <nav className="footer-links" aria-label="Contact and source">
+              <a
+                className="footer-link"
+                href="mailto:angelobcaringal@gmail.com"
+              >
+                <Mail size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>angelobcaringal@gmail.com</span>
+              </a>
+              <a
+                className="footer-link"
+                href="https://github.com/sir-eloyou/tally-budget"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                <GitBranch size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>sir-eloyou/tally-budget</span>
+              </a>
+            </nav>
+
+            <div className="footer-meta">
+              <span className="footer-copyright">
+                © {new Date().getFullYear()} Angelo Caringal. All rights
+                reserved.
+              </span>
+              <span className="footer-note">
+                Not an official publication of The Church of Jesus Christ of
+                Latter-day Saints.
               </span>
             </div>
-            <span className="footer-note">
-              Not an official publication of The Church of Jesus Christ of
-              Latter-day Saints.
-            </span>
           </div>
         </footer>
       </body>

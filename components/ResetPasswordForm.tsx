@@ -7,30 +7,45 @@ import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
 
 type LinkState = "checking" | "ready" | "invalid";
 
-function readRecoveryToken(): string | null {
+type RecoveryCredential =
+  | { accessToken: string }
+  | { tokenHash: string };
+
+function readRecoveryCredential(): RecoveryCredential | null {
+  // Layout B: Supabase's recommended ?token_hash=...&type=recovery link.
+  const query = new URLSearchParams(window.location.search);
+  if (query.get("error")) return null;
+  const tokenHash = query.get("token_hash");
+  if (tokenHash && (!query.get("type") || query.get("type") === "recovery")) {
+    return { tokenHash };
+  }
+  // Layout A: default email template redirects with the session in the fragment.
   const hash = window.location.hash.replace(/^#/, "");
   if (!hash) return null;
   const params = new URLSearchParams(hash);
   if (params.get("error")) return null;
-  return params.get("access_token");
+  const accessToken = params.get("access_token");
+  return accessToken ? { accessToken } : null;
 }
 
 export function ResetPasswordForm() {
   const router = useRouter();
   const [linkState, setLinkState] = useState<LinkState>("checking");
-  const [accessToken, setAccessToken] = useState("");
+  const [credential, setCredential] = useState<RecoveryCredential | null>(
+    null,
+  );
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Supabase puts the recovery session in the URL fragment; read it once.
+  // Read the recovery credential the link carried, once.
   useEffect(() => {
-    const token = readRecoveryToken();
-    if (token) {
-      setAccessToken(token);
+    const found = readRecoveryCredential();
+    if (found) {
+      setCredential(found);
       setLinkState("ready");
-      // Keep it out of the address bar and history.
+      // Keep the token out of the address bar and history.
       window.history.replaceState(null, "", window.location.pathname);
     } else {
       setLinkState("invalid");
@@ -54,7 +69,7 @@ export function ResetPasswordForm() {
       const response = await fetch("/api/password-reset/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken, password }),
+        body: JSON.stringify({ ...credential, password }),
       });
       const result = (await response.json().catch(() => null)) as
         | { error?: string }
