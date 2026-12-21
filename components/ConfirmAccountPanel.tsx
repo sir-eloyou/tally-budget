@@ -6,12 +6,19 @@ import { ArrowRight, CircleAlert, LoaderCircle, MailCheck } from "lucide-react";
 
 type State = "checking" | "confirmed" | "invalid";
 
-function readCredential(): { accessToken?: string; tokenHash?: string } | null {
+const TOKEN_TYPES = ["recovery", "invite", "signup", "magiclink"];
+
+function readCredential(): {
+  accessToken?: string;
+  tokenHash?: string;
+  type?: string;
+} | null {
   const query = new URLSearchParams(window.location.search);
   if (query.get("error")) return null;
   const tokenHash = query.get("token_hash");
-  if (tokenHash && ["recovery", "invite", "signup"].includes(query.get("type") || "")) {
-    return { tokenHash };
+  const type = query.get("type") || "";
+  if (tokenHash && TOKEN_TYPES.includes(type)) {
+    return { tokenHash, type };
   }
   const hash = window.location.hash.replace(/^#/, "");
   if (!hash) return null;

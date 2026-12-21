@@ -40,29 +40,66 @@ export async function sendPasswordResetEmail(
   if (error) throw new Error(error.message);
 }
 
+export type ConfirmationSendResult =
+  | { sent: true }
+  | { sent: false; code: "rate_limited" | "failed"; message: string };
+
+const ALREADY_REGISTERED = /already|registered|exists/i;
+const RATE_LIMITED = /rate limit|too many requests/i;
+
+function sendFailure(message: string): ConfirmationSendResult {
+  if (RATE_LIMITED.test(message)) {
+    return {
+      sent: false,
+      code: "rate_limited",
+      message:
+        "The mail service is rate-limiting confirmation emails right now. Try again in a few minutes.",
+    };
+  }
+  return { sent: false, code: "failed", message };
+}
+
 /**
- * Sent when an account is created. Supabase's invite mail is the only built-in
- * template that both creates the Auth account and emails a link, so the
- * confirmation uses it and lands on /confirm-account.
+ * Sent when an account is created. Supabase's invite mail both creates the Auth
+ * account and emails a link, so it is tried first. When the Auth mirror already
+ * exists (a password reset created it, or an earlier signup) invite mail is
+ * refused, so fall back to a magic link, which also proves the address and
+ * lands on /confirm-account.
  */
 export async function sendAccountConfirmationEmail(
   email: string,
   redirectTo: string,
-): Promise<void> {
-  const { error } = await authClient().auth.admin.inviteUserByEmail(email, {
+): Promise<ConfirmationSendResult> {
+  const invite = await authClient().auth.admin.inviteUserByEmail(email, {
     redirectTo,
   });
-  if (error && !/already|registered|exists/i.test(error.message)) {
-    throw new Error(error.message);
+  if (!invite.error) return { sent: true };
+  if (!ALREADY_REGISTERED.test(invite.error.message)) {
+    return sendFailure(invite.error.message);
   }
+
+  const link = await authClient().auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
+  });
+  if (!link.error) return { sent: true };
+  return sendFailure(link.error.message);
 }
 
-/** Verify the invite-style confirmation token from that email. */
-export async function verifyInviteTokenHash(
+const EMAIL_OTP_TYPES = ["invite", "magiclink", "signup", "recovery"] as const;
+export type EmailOtpType = (typeof EMAIL_OTP_TYPES)[number];
+
+export function isEmailOtpType(value: string): value is EmailOtpType {
+  return (EMAIL_OTP_TYPES as readonly string[]).includes(value);
+}
+
+/** Verify the token from an invite, magic-link, or signup email. */
+export async function verifyEmailTokenHash(
   tokenHash: string,
+  type: EmailOtpType,
 ): Promise<RecoveryIdentity | null> {
   const { data, error } = await authClient().auth.verifyOtp({
-    type: "invite",
+    type,
     token_hash: tokenHash,
   });
   if (error || !data.user?.email) return null;

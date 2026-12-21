@@ -98,17 +98,17 @@ export async function POST(request: Request) {
   }
 
   // The account stays locked until the emailed address is confirmed.
-  try {
-    await sendAccountConfirmationEmail(
-      created.email,
-      `${siteOrigin(request)}/confirm-account`,
-    );
-  } catch {
-    // The account exists either way; a confirmation mail failure is not fatal.
-  }
+  const confirmationEmail = await sendAccountConfirmationEmail(
+    created.email,
+    `${siteOrigin(request)}/confirm-account`,
+  ).catch(() => ({
+    sent: false as const,
+    code: "failed" as const,
+    message: "The confirmation email could not be sent.",
+  }));
   const publicUser: PublicUser = toPublicUser(created);
   return NextResponse.json(
-    { user: publicUser, requiresEmailConfirmation: true },
+    { user: publicUser, requiresEmailConfirmation: true, confirmationEmail },
     { status: 201 },
   );
 }

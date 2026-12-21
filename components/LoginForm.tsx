@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { ResendConfirmation } from "@/components/ResendConfirmation";
 
 export function LoginForm() {
   const router = useRouter();
@@ -59,10 +60,13 @@ export function LoginForm() {
       ) : null}
 
       {unverified ? (
-        <p className="auth-hint">
-          Need a link? <Link href="/forgot-password">Reset your password</Link>{" "}
-          — that confirms the address too.
-        </p>
+        <>
+          <p className="auth-hint">
+            Need a link? <Link href="/forgot-password">Reset your password</Link>{" "}
+            — that confirms the address too.
+          </p>
+          <ResendConfirmation email={email} />
+        </>
       ) : null}
 
       <div className="field">

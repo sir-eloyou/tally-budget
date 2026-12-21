@@ -3,10 +3,17 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, LoaderCircle, MailCheck } from "lucide-react";
+import { ResendConfirmation } from "@/components/ResendConfirmation";
 import { ROLE_LABELS, type Role } from "@/lib/types";
+
+interface ConfirmationEmailResult {
+  sent: boolean;
+  message?: string;
+}
 
 export function SetupForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sendIssue, setSendIssue] = useState<string | null>(null);
   const [wardName, setWardName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -51,11 +58,17 @@ export function SetupForm() {
         }),
       });
       const result = (await response.json().catch(() => null)) as
-        | { error?: string }
+        | { error?: string; confirmationEmail?: ConfirmationEmailResult }
         | null;
       if (!response.ok) {
         throw new Error(result?.error || "Could not set up the ward.");
       }
+      setSendIssue(
+        result?.confirmationEmail?.sent === false
+          ? result.confirmationEmail.message ||
+              "The confirmation email could not be sent."
+          : null,
+      );
       setSentTo(email.trim());
     } catch (caught) {
       setError(
@@ -77,11 +90,18 @@ export function SetupForm() {
             activate the account, then sign in.
           </span>
         </div>
+        {sendIssue ? (
+          <div className="alert alert-error" role="alert">
+            <CircleAlert size={17} aria-hidden="true" />
+            <span>{sendIssue}</span>
+          </div>
+        ) : null}
         <p className="auth-hint">
-          Nothing arrived? Check spam, or{" "}
+          Nothing arrived? Check spam, resend the link below, or{" "}
           <Link href="/forgot-password">reset your password</Link> — that
           confirms the address too.
         </p>
+        <ResendConfirmation email={sentTo} />
         <Link
           href="/login"
           className="button button-primary button-large auth-submit"

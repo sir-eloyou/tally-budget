@@ -5,8 +5,10 @@ import { mutateDb } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { recordEmailConfirmation } from "@/lib/verification";
 import {
-  verifyInviteTokenHash,
+  isEmailOtpType,
+  verifyEmailTokenHash,
   verifyRecoveryToken,
+  type EmailOtpType,
 } from "@/lib/supabaseAuth";
 
 export const runtime = "nodejs";
@@ -30,8 +32,14 @@ export async function POST(request: Request) {
     return jsonError("Email confirmation is not configured.", 503);
   }
 
+  const requestedType =
+    typeof body.type === "string" && isEmailOtpType(body.type)
+      ? body.type
+      : null;
+  const tokenType: EmailOtpType = requestedType ?? "invite";
+
   const identity = tokenHash
-    ? await verifyInviteTokenHash(tokenHash)
+    ? await verifyEmailTokenHash(tokenHash, tokenType)
     : await verifyRecoveryToken(accessToken);
   if (!identity) return jsonError(INVALID, 400);
 
