@@ -367,23 +367,71 @@ async function readDatabase(): Promise<Database> {
   };
 }
 
-async function syncTable<TDomain, TRow>(
+// Columns the live database does not have yet (for example when a migration
+// has not been applied). Writes retry without them so the app keeps working in
+// single-ward fallback mode instead of failing every save.
+const droppedColumns = new Map<string, Set<string>>();
+
+export function isColumnDropped(table: string, column: string): boolean {
+  return droppedColumns.get(table)?.has(column) ?? false;
+}
+
+function missingColumn(error: { message: string; code?: string }): string | null {
+  const quoted = /Could not find the '([^']+)' column/.exec(error.message);
+  if (quoted) return quoted[1];
+  const qualified = /column ["']?(?:\w+\.)?["']?(\w+)["']? does not exist/.exec(
+    error.message,
+  );
+  if (qualified) return qualified[1];
+  return null;
+}
+
+async function syncTable<TDomain>(
   table: string,
-  oldIds: string[],
+  oldItems: TDomain[],
   newItems: TDomain[],
-  toRow: (item: TDomain) => TRow,
+  toRow: (item: TDomain) => Record<string, unknown>,
 ) {
-  const newIds = new Set(newItems.map((item) => (item as { id: string }).id));
-  const removed = oldIds.filter((id) => !newIds.has(id));
+  const idOf = (item: TDomain) => (item as { id: string }).id;
+  const newIds = new Set(newItems.map(idOf));
+  const removed = oldItems.map(idOf).filter((id) => !newIds.has(id));
   if (removed.length > 0) {
     const { error } = await supabase.from(table).delete().in("id", removed);
     if (error) throw new Error(error.message);
   }
-  if (newItems.length > 0) {
-    const rows = newItems.map(toRow);
-    const { error } = await supabase.from(table).upsert(rows as never, { onConflict: "id" });
-    if (error) throw new Error(error.message);
+
+  // Only send rows that actually changed; unchanged rows must not be rewritten.
+  const oldById = new Map(oldItems.map((item) => [idOf(item), item]));
+  const changed = newItems.filter((item) => {
+    const previous = oldById.get(idOf(item));
+    return !previous || JSON.stringify(previous) !== JSON.stringify(item);
+  });
+  if (changed.length === 0) return;
+
+  const rows = changed.map(toRow);
+  let dropped = droppedColumns.get(table);
+  if (!dropped) {
+    dropped = new Set<string>();
+    droppedColumns.set(table, dropped);
   }
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const payload = rows.map((row) => {
+      if (dropped.size === 0) return row;
+      const clean = { ...row };
+      for (const column of dropped) delete clean[column];
+      return clean;
+    });
+    const { error } = await supabase
+      .from(table)
+      .upsert(payload as never, { onConflict: "id" });
+    if (!error) return;
+
+    const column = missingColumn(error);
+    if (!column || !(column in rows[0])) throw new Error(error.message);
+    dropped.add(column);
+  }
+  throw new Error(`Could not save ${table}: the database schema is out of date.`);
 }
 
 const emptyDatabase = (): Database => ({
@@ -412,26 +460,17 @@ export async function mutateDb<T>(
   }
   return withDatabaseLock(async () => {
     const db = await readDatabase();
-    const oldIds = {
-      wards: db.wards.map((w) => w.id),
-      users: db.users.map((u) => u.id),
-      sessions: db.sessions.map((s) => s.id),
-      invites: db.invites.map((i) => i.id),
-      allocations: db.allocations.map((a) => a.id),
-      activities: db.activities.map((a) => a.id),
-      expenses: db.expenses.map((e) => e.id),
-      audit: db.audit.map((a) => a.id),
-    };
+    const before = structuredClone(db);
     const result = await mutator(db);
     await Promise.all([
-      syncTable("wards", oldIds.wards, db.wards, wardToRow),
-      syncTable("users", oldIds.users, db.users, userToRow),
-      syncTable("sessions", oldIds.sessions, db.sessions, sessionToRow),
-      syncTable("invites", oldIds.invites, db.invites, inviteToRow),
-      syncTable("allocations", oldIds.allocations, db.allocations, allocationToRow),
-      syncTable("activities", oldIds.activities, db.activities, activityToRow),
-      syncTable("expenses", oldIds.expenses, db.expenses, expenseToRow),
-      syncTable("audit_log", oldIds.audit, db.audit, auditToRow),
+      syncTable("wards", before.wards, db.wards, wardToRow),
+      syncTable("users", before.users, db.users, userToRow),
+      syncTable("sessions", before.sessions, db.sessions, sessionToRow),
+      syncTable("invites", before.invites, db.invites, inviteToRow),
+      syncTable("allocations", before.allocations, db.allocations, allocationToRow),
+      syncTable("activities", before.activities, db.activities, activityToRow),
+      syncTable("expenses", before.expenses, db.expenses, expenseToRow),
+      syncTable("audit_log", before.audit, db.audit, auditToRow),
     ]);
     return result;
   });

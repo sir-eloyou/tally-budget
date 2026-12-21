@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
 import { generateToken, hashToken } from "@/lib/auth";
-import { mutateDb } from "@/lib/db";
+import { isColumnDropped, mutateDb } from "@/lib/db";
 import { isSameOrigin } from "@/lib/auth";
 import type { User } from "@/lib/types";
 
@@ -45,6 +45,15 @@ export async function POST(request: Request) {
     });
     return true;
   });
+
+  // Without the reset columns the token cannot be stored, so the link would
+  // always be invalid. Say so instead of handing out a dead link.
+  if (isColumnDropped("users", "reset_token_hash")) {
+    return jsonError(
+      "Password reset isn't available yet: the database is missing the reset columns. Apply supabase/migrations/20261221000002_password_reset.sql.",
+      503,
+    );
+  }
 
   // Don't leak whether an account exists; only return the token if it did.
   if (!found) {
