@@ -29,6 +29,8 @@ type UserRow = {
   role: string;
   organization: string | null;
   password_hash: string;
+  reset_token_hash: string | null;
+  reset_expires_at: string | null;
   active: boolean;
   created_at: string;
 };
@@ -118,6 +120,8 @@ function rowToUser(r: UserRow): User {
     role: r.role as User["role"],
     organization: r.organization as User["organization"],
     passwordHash: r.password_hash,
+    resetTokenHash: r.reset_token_hash,
+    resetExpiresAt: r.reset_expires_at,
     active: r.active,
     createdAt: r.created_at,
   };
@@ -131,6 +135,8 @@ function userToRow(u: User): UserRow {
     role: u.role,
     organization: u.organization,
     password_hash: u.passwordHash,
+    reset_token_hash: u.resetTokenHash,
+    reset_expires_at: u.resetExpiresAt,
     active: u.active,
     created_at: u.createdAt,
   };

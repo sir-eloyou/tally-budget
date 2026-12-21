@@ -29,6 +29,9 @@ export default async function LoginPage() {
       intro="Sign in to plan activities, log expenses with receipts, and keep the bishopric and ward clerk in the loop."
     >
       <LoginForm />
+      <p className="auth-hint" style={{ marginTop: 12, textAlign: "center" }}>
+        <a href="/forgot-password">Forgot your password?</a>
+      </p>
       <div style={{ marginTop: 20, textAlign: "center" }}>
         <a href="/setup" className="button button-ghost button-large" style={{ width: "100%" }}>
           Set up a new ward

@@ -116,6 +116,8 @@ export interface User {
   role: Role;
   organization: Organization | null;
   passwordHash: string;
+  resetTokenHash: string | null;
+  resetExpiresAt: string | null;
   active: boolean;
   createdAt: string;
 }

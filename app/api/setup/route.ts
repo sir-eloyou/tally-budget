@@ -66,6 +66,8 @@ export async function POST(request: Request) {
       role: role as Role,
       organization: null,
       passwordHash,
+      resetTokenHash: null,
+      resetExpiresAt: null,
       active: true,
       createdAt: now,
     };

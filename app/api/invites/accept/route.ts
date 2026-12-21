@@ -53,6 +53,8 @@ export async function POST(request: Request) {
       role: invite.role,
       organization: invite.organization,
       passwordHash,
+      resetTokenHash: null,
+      resetExpiresAt: null,
       active: true,
       createdAt: now.toISOString(),
     };
