@@ -40,6 +40,35 @@ export async function sendPasswordResetEmail(
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Sent when an account is created. Supabase's invite mail is the only built-in
+ * template that both creates the Auth account and emails a link, so the
+ * confirmation uses it and lands on /confirm-account.
+ */
+export async function sendAccountConfirmationEmail(
+  email: string,
+  redirectTo: string,
+): Promise<void> {
+  const { error } = await authClient().auth.admin.inviteUserByEmail(email, {
+    redirectTo,
+  });
+  if (error && !/already|registered|exists/i.test(error.message)) {
+    throw new Error(error.message);
+  }
+}
+
+/** Verify the invite-style confirmation token from that email. */
+export async function verifyInviteTokenHash(
+  tokenHash: string,
+): Promise<RecoveryIdentity | null> {
+  const { data, error } = await authClient().auth.verifyOtp({
+    type: "invite",
+    token_hash: tokenHash,
+  });
+  if (error || !data.user?.email) return null;
+  return { authUserId: data.user.id, email: data.user.email.toLowerCase() };
+}
+
 export interface RecoveryIdentity {
   authUserId: string;
   email: string;

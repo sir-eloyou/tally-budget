@@ -4,6 +4,8 @@ import { jsonError, readJsonObject } from "@/lib/api";
 import { createSession, isSameOrigin, toPublicUser } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import { siteOrigin } from "@/lib/site";
+import { sendAccountConfirmationEmail } from "@/lib/supabaseAuth";
 import type { PublicUser, Role, User, Ward } from "@/lib/types";
 import { cleanText, isEmail } from "@/lib/validation";
 
@@ -96,6 +98,14 @@ export async function POST(request: Request) {
   }
 
   await createSession(created.id, request);
+  try {
+    await sendAccountConfirmationEmail(
+      created.email,
+      `${siteOrigin(request)}/confirm-account`,
+    );
+  } catch {
+    // The account exists either way; a confirmation mail failure is not fatal.
+  }
   const publicUser: PublicUser = toPublicUser(created);
   return NextResponse.json({ user: publicUser }, { status: 201 });
 }

@@ -3,26 +3,12 @@ import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
 import { isSameOrigin } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
+import { siteOrigin } from "@/lib/site";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { sendPasswordResetEmail } from "@/lib/supabaseAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function siteOrigin(request: Request): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const host = forwardedHost || request.headers.get("host");
-  if (host) {
-    const forwardedProto = request.headers.get("x-forwarded-proto");
-    const proto =
-      forwardedProto?.split(",")[0].trim() ||
-      (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-    return `${proto}://${host}`;
-  }
-  return new URL(request.url).origin;
-}
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return jsonError("Cross-site request blocked.", 403);
