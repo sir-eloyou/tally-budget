@@ -2,7 +2,7 @@
 
 > Ward activity budgets, kept in order. Leaders plan and log receipts, the ward clerk verifies them, and the bishopric approves every budget.
 
-[![Live site](https://img.shields.io/badge/Live%20site-protect--church--budget.vercel.app-1f6f5f?style=for-the-badge&logo=vercel)](https://protect-church-funds.vercel.app)
+[![Live site](https://img.shields.io/badge/Live%20site-protect--church--funds.vercel.app-1f6f5f?style=for-the-badge&logo=vercel)](https://protect-church-funds.vercel.app)
 
 ## ✨ What it does
 
