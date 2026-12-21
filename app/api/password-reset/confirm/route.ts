@@ -1,11 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
-import { createSession, hashToken, isSameOrigin, toPublicUser } from "@/lib/auth";
+import {
+  createSession,
+  isResetSessionId,
+  isSameOrigin,
+  resetSessionId,
+  toPublicUser,
+} from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
-import type { User } from "@/lib/types";
-import { cleanText } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,24 +28,32 @@ export async function POST(request: Request) {
     return jsonError("Choose a password with at least 8 characters.", 400);
   }
 
-  const tokenHash = hashToken(token);
   const passwordHash = await hashPassword(password);
   const now = new Date();
 
   const result = await mutateDb((db) => {
+    const resetSession = db.sessions.find(
+      (session) =>
+        session.id === resetSessionId(token) &&
+        new Date(session.expiresAt).getTime() > now.getTime(),
+    );
+    if (!resetSession) {
+      return { error: "This reset link is invalid or has expired. Request a new one." };
+    }
     const user = db.users.find(
-      (item) =>
-        item.resetTokenHash === tokenHash &&
-        item.resetExpiresAt !== null &&
-        new Date(item.resetExpiresAt).getTime() > now.getTime() &&
-        item.active,
+      (item) => item.id === resetSession.userId && item.active,
     );
     if (!user) {
       return { error: "This reset link is invalid or has expired. Request a new one." };
     }
+
     user.passwordHash = passwordHash;
     user.resetTokenHash = null;
     user.resetExpiresAt = null;
+    db.sessions = db.sessions.filter(
+      (session) =>
+        !(session.userId === user.id && isResetSessionId(session.id)),
+    );
     db.audit.push({
       id: randomUUID(),
       at: now.toISOString(),

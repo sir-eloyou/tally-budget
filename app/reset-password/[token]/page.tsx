@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthLayout } from "@/components/AuthLayout";
 import { ResetPasswordForm } from "@/components/ResetPasswordForm";
-import { hashToken } from "@/lib/auth";
+import { isResetSessionId, resetSessionId } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -19,13 +19,15 @@ export default async function ResetPasswordPage({
   const { token } = await params;
   const db = await getDb();
   const now = Date.now();
-  const user = db.users.find(
+  const resetSession = db.sessions.find(
     (item) =>
-      item.resetTokenHash === hashToken(token) &&
-      item.resetExpiresAt !== null &&
-      new Date(item.resetExpiresAt).getTime() > now &&
-      item.active,
+      item.id === resetSessionId(token) &&
+      isResetSessionId(item.id) &&
+      new Date(item.expiresAt).getTime() > now,
   );
+  const user = resetSession
+    ? db.users.find((item) => item.id === resetSession.userId && item.active)
+    : undefined;
 
   if (!user) {
     return (

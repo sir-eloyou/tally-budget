@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
-import { generateToken, hashToken } from "@/lib/auth";
-import { isColumnDropped, mutateDb } from "@/lib/db";
-import { isSameOrigin } from "@/lib/auth";
-import type { User } from "@/lib/types";
+import {
+  generateToken,
+  isResetSessionId,
+  isSameOrigin,
+  resetSessionId,
+} from "@/lib/auth";
+import { mutateDb } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,8 +33,18 @@ export async function POST(request: Request) {
       (item) => item.email.toLowerCase() === email && item.active,
     );
     if (!user) return false;
-    user.resetTokenHash = hashToken(token);
-    user.resetExpiresAt = expires.toISOString();
+
+    // Only one live reset link per account.
+    db.sessions = db.sessions.filter(
+      (session) =>
+        !(session.userId === user.id && isResetSessionId(session.id)),
+    );
+    db.sessions.push({
+      id: resetSessionId(token),
+      userId: user.id,
+      createdAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    });
     db.audit.push({
       id: randomUUID(),
       at: now.toISOString(),
@@ -45,15 +58,6 @@ export async function POST(request: Request) {
     });
     return true;
   });
-
-  // Without the reset columns the token cannot be stored, so the link would
-  // always be invalid. Say so instead of handing out a dead link.
-  if (isColumnDropped("users", "reset_token_hash")) {
-    return jsonError(
-      "Password reset isn't available yet: the database is missing the reset columns. Apply supabase/migrations/20261221000002_password_reset.sql.",
-      503,
-    );
-  }
 
   // Don't leak whether an account exists; only return the token if it did.
   if (!found) {
