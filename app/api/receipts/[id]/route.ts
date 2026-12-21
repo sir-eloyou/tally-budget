@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { activityWardId } from "@/lib/wardScope";
 import { canViewActivityFinancials } from "@/lib/permissions";
 import { readReceiptFile, receiptContentDisposition } from "@/lib/receipts";
 
@@ -25,7 +26,12 @@ export async function GET(
 
   // Members and leaders from another organization get a 404 so the receipt's
   // existence isn't revealed.
-  if (!expense || !activity || !canViewActivityFinancials(user, activity)) {
+  if (
+    !expense ||
+    !activity ||
+    activityWardId(db, activity) !== user.wardId ||
+    !canViewActivityFinancials(user, activity)
+  ) {
     return NextResponse.json({ error: "Receipt not found." }, { status: 404 });
   }
 

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { authorizeApi, jsonError, readJsonObject } from "@/lib/api";
 import { summarizeActivity } from "@/lib/activity";
 import { mutateDb } from "@/lib/db";
+import { activityWardId } from "@/lib/wardScope";
 import {
   canApproveActivity,
   canCloseActivity,
@@ -34,7 +35,11 @@ export async function PATCH(
 
   const result = await mutateDb((db) => {
     const activity = db.activities.find((item) => item.id === id);
-    if (!activity || !canViewActivityFinancials(actor, activity)) {
+    if (
+      !activity ||
+      activityWardId(db, activity) !== actor.wardId ||
+      !canViewActivityFinancials(actor, activity)
+    ) {
       return { error: "Activity not found.", status: 404 };
     }
 
@@ -131,7 +136,10 @@ export async function DELETE(
       return { error: "Activity not found.", status: 404 };
     }
     const activity = db.activities[activityIndex];
-    if (!canViewActivityFinancials(actor, activity)) {
+    if (
+      activityWardId(db, activity) !== actor.wardId ||
+      !canViewActivityFinancials(actor, activity)
+    ) {
       return { error: "Activity not found.", status: 404 };
     }
 

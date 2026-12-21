@@ -129,13 +129,13 @@ export default async function HomePage() {
 
   const isMember = user.role === "member";
   const isLeader = user.role === "leader" && user.organization !== null;
-  const ward = db.wards[0] ?? null;
+  const ward = db.wards.find((item) => item.id === user.wardId) ?? null;
   const wardCurrency = ward?.currency ?? DEFAULT_CURRENCY;
   const year = currentYear();
 
   const orgSummary =
     isLeader && user.organization
-      ? findOrgBudgetSummary(db, user.organization, year, wardCurrency)
+      ? findOrgBudgetSummary(db, user.organization, year, wardCurrency, user.wardId)
       : null;
   const hasAllocation =
     orgSummary !== null && orgSummary.allocatedCents !== null;

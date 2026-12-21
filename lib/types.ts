@@ -144,6 +144,7 @@ export interface Invite {
 
 export interface BudgetAllocation {
   id: string;
+  wardId: string;
   year: number;
   organization: Organization;
   amountCents: number;
@@ -213,6 +214,7 @@ export interface Expense {
 
 export interface Activity {
   id: string;
+  wardId: string;
   name: string;
   description: string;
   category: ActivityCategory;

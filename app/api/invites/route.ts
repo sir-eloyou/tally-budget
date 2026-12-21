@@ -126,7 +126,9 @@ export async function GET(request: Request) {
     invites: db.invites
       .filter(
         (invite) =>
-          invite.usedAt === null && new Date(invite.expiresAt).getTime() > now,
+          invite.wardId === auth.user.wardId &&
+          invite.usedAt === null &&
+          new Date(invite.expiresAt).getTime() > now,
       )
       .map((invite) => ({
         id: invite.id,

@@ -61,7 +61,7 @@ export async function PUT(request: Request) {
 
   const now = new Date().toISOString();
   const saved = await mutateDb((db) => {
-    const ward = db.wards[0];
+    const ward = db.wards.find((item) => item.id === actor.wardId);
     if (!ward) return { error: "Set up the ward before adding budget allocations." };
     const currency: CurrencyCode = ward.currency ?? "USD";
     const changes: string[] = [];
@@ -69,6 +69,7 @@ export async function PUT(request: Request) {
     for (const item of parsed) {
       const existing = db.allocations.find(
         (allocation) =>
+          allocation.wardId === actor.wardId &&
           allocation.year === year &&
           allocation.organization === item.organization,
       );
@@ -100,6 +101,7 @@ export async function PUT(request: Request) {
           );
           existing.amountCents = item.cents;
           existing.currency = currency;
+          existing.wardId = actor.wardId;
           existing.updatedBy = actor.id;
           existing.updatedAt = now;
           db.audit.push({
@@ -117,6 +119,7 @@ export async function PUT(request: Request) {
       } else {
         const allocation: BudgetAllocation = {
           id: randomUUID(),
+          wardId: actor.wardId,
           year,
           organization: item.organization,
           amountCents: item.cents,

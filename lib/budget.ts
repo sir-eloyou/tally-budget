@@ -6,6 +6,7 @@ import {
   type Database,
   type Organization,
 } from "./types";
+import { activitiesInWard, allocationsInWard, userIdsInWard } from "./wardScope";
 
 export function currentYear(): number {
   return new Date().getFullYear();
@@ -37,15 +38,18 @@ export function findOrgBudgetSummary(
   organization: Organization,
   year: number,
   wardCurrency: CurrencyCode,
+  wardId?: string,
 ): OrgBudgetSummary {
-  const allocation = db.allocations.find(
+  const allocations = wardId ? allocationsInWard(db, wardId) : db.allocations;
+  const allocation = allocations.find(
     (item) => item.organization === organization && item.year === year,
   );
   const currency = allocation
     ? normalizeCurrency(allocation.currency)
     : normalizeCurrency(wardCurrency);
 
-  const activities = db.activities.filter(
+  const activitiesSource = wardId ? activitiesInWard(db, wardId) : db.activities;
+  const activities = activitiesSource.filter(
     (activity) =>
       activity.category === organization &&
       activity.startDate.slice(0, 4) === String(year) &&
@@ -89,13 +93,15 @@ export function listOrgBudgetSummaries(
   db: Database,
   year: number,
   wardCurrency: CurrencyCode,
+  wardId?: string,
 ): OrgBudgetSummary[] {
   return ORGANIZATIONS.map((organization) =>
-    findOrgBudgetSummary(db, organization, year, wardCurrency),
+    findOrgBudgetSummary(db, organization, year, wardCurrency, wardId),
   );
 }
 
-export function findWard(db: Database) {
+export function findWard(db: Database, wardId?: string) {
+  if (wardId) return db.wards.find((ward) => ward.id === wardId) ?? null;
   return db.wards[0] ?? null;
 }
 

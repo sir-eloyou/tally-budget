@@ -47,7 +47,10 @@ export async function POST(request: Request) {
   const now = new Date().toISOString();
 
   const created = await mutateDb((db) => {
-    if (db.users.length > 0) return null;
+    const existing = db.users.find(
+      (user) => user.email.toLowerCase() === email,
+    );
+    if (existing) return null;
 
     const ward: Ward = {
       id: randomUUID(),
@@ -84,7 +87,10 @@ export async function POST(request: Request) {
   });
 
   if (!created) {
-    return jsonError("This ward is already set up. Please sign in.", 409);
+    return jsonError(
+      "An account with that email already exists. Please sign in or use a different email.",
+      409,
+    );
   }
 
   await createSession(created.id, request);

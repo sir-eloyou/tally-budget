@@ -16,10 +16,11 @@ export default async function TeamPage() {
   if (!canManageTeam(user)) redirect("/");
 
   const db = await getDb();
-  const ward = db.wards[0] ?? null;
+  const ward = db.wards.find((item) => item.id === user.wardId) ?? null;
   const now = Date.now();
 
   const users: TeamUser[] = db.users
+    .filter((item) => item.wardId === user.wardId)
     .map((item) => ({
       id: item.id,
       name: item.name,
@@ -34,7 +35,9 @@ export default async function TeamPage() {
   const invites: PendingInvite[] = db.invites
     .filter(
       (invite) =>
-        invite.usedAt === null && new Date(invite.expiresAt).getTime() > now,
+        invite.wardId === user.wardId &&
+        invite.usedAt === null &&
+        new Date(invite.expiresAt).getTime() > now,
     )
     .map((invite) => ({
       id: invite.id,

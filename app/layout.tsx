@@ -99,10 +99,8 @@ export default async function RootLayout({
           <div className="container footer-inner">
             <div className="footer-copy">
               <span className="footer-brand">Tally</span>
-              <span>
-                Built for Latter-day Saint ward and auxiliary activity
-                budgets. Every expense needs a receipt. Data is stored locally
-                on this server.
+              <span className="footer-tagline">
+                Ward activity budgets, with a receipt for every expense.
               </span>
             </div>
             <span className="footer-note">

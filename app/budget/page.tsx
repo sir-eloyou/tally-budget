@@ -21,10 +21,10 @@ export default async function BudgetPage() {
   if (user.role === "member") redirect("/");
 
   const db = await getDb();
-  const ward = db.wards[0] ?? null;
+  const ward = db.wards.find((item) => item.id === user.wardId) ?? null;
   const year = currentYear();
   const currency = ward?.currency ?? DEFAULT_CURRENCY;
-  const allSummaries = listOrgBudgetSummaries(db, year, currency);
+  const allSummaries = listOrgBudgetSummaries(db, year, currency, user.wardId);
   const summaries =
     user.role === "leader"
       ? allSummaries.filter((item) => item.organization === user.organization)

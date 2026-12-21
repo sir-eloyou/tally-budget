@@ -21,7 +21,9 @@ export async function DELETE(
 
   const { id } = await params;
   const revoked = await mutateDb((db) => {
-    const index = db.invites.findIndex((invite) => invite.id === id);
+    const index = db.invites.findIndex(
+      (invite) => invite.id === id && invite.wardId === actor.wardId,
+    );
     if (index === -1) return null;
     const [invite] = db.invites.splice(index, 1);
     db.audit.push({

@@ -78,12 +78,13 @@ export async function POST(request: Request) {
 
   const result = await mutateDb((db) => {
     if (isOrganization(category)) {
-      const ward = db.wards[0];
+      const ward = db.wards.find((item) => item.id === user.wardId) ?? null;
       const summary = findOrgBudgetSummary(
         db,
         category,
         year,
         ward?.currency ?? DEFAULT_CURRENCY,
+        user.wardId,
       );
       if (
         summary.allocatedCents !== null &&
@@ -102,6 +103,7 @@ export async function POST(request: Request) {
 
     const activity: Activity = {
       id: randomUUID(),
+      wardId: user.wardId,
       name,
       description,
       category,

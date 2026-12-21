@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { AuthLayout } from "@/components/AuthLayout";
 import { SetupForm } from "@/components/SetupForm";
-import { getDb } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "Set up the ward",
@@ -11,9 +9,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {
-  const db = await getDb();
-  if (db.users.length > 0) redirect("/login");
-
   return (
     <AuthLayout
       eyebrow="First-time setup"

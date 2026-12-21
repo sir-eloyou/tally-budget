@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { authorizeApi, jsonError } from "@/lib/api";
 import { getDb, mutateDb } from "@/lib/db";
+import { activityWardId } from "@/lib/wardScope";
 import { formatCurrency } from "@/lib/format";
 import { canViewActivityFinancials } from "@/lib/permissions";
 import {
@@ -32,7 +33,11 @@ export async function POST(
 
   const db = await getDb();
   const activity = db.activities.find((item) => item.id === activityId);
-  if (!activity || !canViewActivityFinancials(user, activity)) {
+  if (
+    !activity ||
+    activityWardId(db, activity) !== user.wardId ||
+    !canViewActivityFinancials(user, activity)
+  ) {
     return jsonError("Activity not found.", 404);
   }
   if (activity.status === "planned") {
@@ -124,7 +129,12 @@ export async function POST(
   try {
     const saved = await mutateDb((db) => {
       const target = db.activities.find((item) => item.id === activityId);
-      if (!target || !canViewActivityFinancials(user, target)) return "missing";
+      if (
+        !target ||
+        activityWardId(db, target) !== user.wardId ||
+        !canViewActivityFinancials(user, target)
+      )
+        return "missing";
       if (target.status !== "approved") return "status";
       db.expenses.push(expense);
       db.audit.push({

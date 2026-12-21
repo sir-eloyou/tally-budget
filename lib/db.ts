@@ -52,6 +52,7 @@ type InviteRow = {
 };
 type AllocationRow = {
   id: string;
+  ward_id: string | null;
   year: number;
   organization: string;
   amount_cents: number | string;
@@ -61,6 +62,7 @@ type AllocationRow = {
 };
 type ActivityRow = {
   id: string;
+  ward_id: string | null;
   name: string;
   description: string;
   category: string;
@@ -173,6 +175,7 @@ function inviteToRow(i: Invite): InviteRow {
 function rowToAllocation(r: AllocationRow): BudgetAllocation {
   return {
     id: r.id,
+    wardId: r.ward_id ?? "",
     year: r.year,
     organization: r.organization as BudgetAllocation["organization"],
     amountCents: Number(r.amount_cents),
@@ -184,6 +187,7 @@ function rowToAllocation(r: AllocationRow): BudgetAllocation {
 function allocationToRow(a: BudgetAllocation): AllocationRow {
   return {
     id: a.id,
+    ward_id: a.wardId || null,
     year: a.year,
     organization: a.organization,
     amount_cents: a.amountCents,
@@ -196,6 +200,7 @@ function allocationToRow(a: BudgetAllocation): AllocationRow {
 function rowToActivity(r: ActivityRow): Activity {
   return {
     id: r.id,
+    wardId: r.ward_id ?? "",
     name: r.name,
     description: r.description,
     category: r.category as Activity["category"],
@@ -211,6 +216,7 @@ function rowToActivity(r: ActivityRow): Activity {
 function activityToRow(a: Activity): ActivityRow {
   return {
     id: a.id,
+    ward_id: a.wardId || null,
     name: a.name,
     description: a.description,
     category: a.category,

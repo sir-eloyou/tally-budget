@@ -24,6 +24,7 @@ import {
 import { buildActivityDetail } from "@/lib/activity";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { activityWardId, auditInWard } from "@/lib/wardScope";
 import {
   formatCurrency,
   formatDateRange,
@@ -92,7 +93,8 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
   const db = await getDb();
   const detail = buildActivityDetail(db, id);
 
-  if (!detail || !canViewActivity(user, detail)) notFound();
+  if (!detail || activityWardId(db, detail) !== user.wardId || !canViewActivity(user, detail))
+    notFound();
 
   const isOver = detail.remainingCents < 0;
   const leftTone: "clay" | "lime" = isOver ? "clay" : "lime";
@@ -155,7 +157,7 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
     .sort((a, b) => b.cents - a.cents);
 
   const expenseIds = new Set(detail.expenses.map((expense) => expense.id));
-  const trail = db.audit
+  const trail = auditInWard(db, user.wardId)
     .filter(
       (entry) =>
         (entry.entityType === "activity" && entry.entityId === detail.id) ||

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { authorizeApi, jsonError, readJsonObject } from "@/lib/api";
 import { mutateDb } from "@/lib/db";
+import { activityWardId } from "@/lib/wardScope";
 import { formatCurrency } from "@/lib/format";
 import {
   canDeleteExpense,
@@ -40,7 +41,11 @@ export async function PATCH(
     const activity = db.activities.find(
       (item) => item.id === expense.activityId,
     );
-    if (!activity || !canViewActivityFinancials(actor, activity)) {
+    if (
+      !activity ||
+      activityWardId(db, activity) !== actor.wardId ||
+      !canViewActivityFinancials(actor, activity)
+    ) {
       return { error: "Expense not found.", status: 404 };
     }
     if (!canReviewExpense(actor, activity)) {
@@ -163,7 +168,11 @@ export async function DELETE(
     const activity = db.activities.find(
       (item) => item.id === expense.activityId,
     );
-    if (!activity || !canViewActivityFinancials(actor, activity)) {
+    if (
+      !activity ||
+      activityWardId(db, activity) !== actor.wardId ||
+      !canViewActivityFinancials(actor, activity)
+    ) {
       return { error: "Expense not found.", status: 404 };
     }
     if (!canDeleteExpense(actor, activity, expense)) {

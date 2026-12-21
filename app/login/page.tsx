@@ -18,11 +18,9 @@ export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect("/");
 
-  const ward = db.wards[0];
-
   return (
     <AuthLayout
-      eyebrow={ward ? ward.name : "Ward activity budgets"}
+      eyebrow="Ward activity budgets"
       title={
         <>
           Welcome back to <em>the ward books.</em>
@@ -31,6 +29,11 @@ export default async function LoginPage() {
       intro="Sign in to plan activities, log expenses with receipts, and keep the bishopric and ward clerk in the loop."
     >
       <LoginForm />
+      <div style={{ marginTop: 20, textAlign: "center" }}>
+        <a href="/setup" className="button button-ghost button-large" style={{ width: "100%" }}>
+          Set up a new ward
+        </a>
+      </div>
     </AuthLayout>
   );
 }

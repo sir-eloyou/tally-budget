@@ -31,7 +31,9 @@ export async function PATCH(
   const { id } = await params;
 
   const result = await mutateDb((db) => {
-    const target = db.users.find((user) => user.id === id);
+    const target = db.users.find(
+      (user) => user.id === id && user.wardId === actor.wardId,
+    );
     if (!target) return { error: "Account not found.", status: 404 };
 
     const nextRole: Role = body.role === undefined ? target.role : (body.role as Role);
@@ -68,6 +70,7 @@ export async function PATCH(
 
     const remainingActiveBishopric = db.users.filter(
       (user) =>
+        user.wardId === actor.wardId &&
         user.id !== target.id &&
         user.active &&
         user.role === "bishopric",

@@ -22,13 +22,14 @@ export default async function NewActivityPage() {
   if (user.role === "member") redirect("/");
 
   const db = await getDb();
-  const ward = db.wards[0] ?? null;
+  const ward = db.wards.find((item) => item.id === user.wardId) ?? null;
   const wardCurrency = ward?.currency ?? DEFAULT_CURRENCY;
   const year = currentYear();
   const allocations: AllocationInfo[] = listOrgBudgetSummaries(
     db,
     year,
     wardCurrency,
+    user.wardId,
   ).map((summary) => ({
     organization: summary.organization,
     year: summary.year,
