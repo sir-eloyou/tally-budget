@@ -65,10 +65,17 @@ export function ConfirmAccountPanel() {
         <div className="alert alert-error" role="alert">
           <CircleAlert size={17} aria-hidden="true" />
           <span>
-            This confirmation link is invalid or has expired. Sign in and ask
-            your ward clerk to send a new one.
+            This confirmation link is invalid or has expired. Reset your
+            password instead — opening a reset link confirms the address too.
           </span>
         </div>
+        <Link
+          href="/forgot-password"
+          className="button button-primary button-large auth-submit"
+        >
+          Reset my password
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
         <Link
           href="/login"
           className="button button-primary button-large auth-submit"

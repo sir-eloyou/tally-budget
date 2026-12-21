@@ -10,6 +10,7 @@ import {
   verifyRecoveryTokenHash,
 } from "@/lib/supabaseAuth";
 import { hashPassword } from "@/lib/password";
+import { recordEmailConfirmation } from "@/lib/verification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +69,13 @@ export async function POST(request: Request) {
       entityId: user.id,
       summary: `Reset the password for ${user.email}`,
     });
+    // Opening a reset link proves control of the mailbox, so it also confirms
+    // an account whose original confirmation link expired.
+    recordEmailConfirmation(
+      db,
+      user,
+      `Confirmed ${user.email} by resetting the password`,
+    );
     return { user };
   });
 

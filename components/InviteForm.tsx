@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CircleAlert, LoaderCircle, MailCheck } from "lucide-react";
 
 interface InviteFormProps {
   token: string;
@@ -12,7 +12,7 @@ interface InviteFormProps {
 }
 
 export function InviteForm({ token, email, roleLabel, organization }: InviteFormProps) {
-  const router = useRouter();
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -50,8 +50,7 @@ export function InviteForm({ token, email, roleLabel, organization }: InviteForm
       if (!response.ok) {
         throw new Error(result?.error || "Could not accept the invitation.");
       }
-      router.push("/");
-      router.refresh();
+      setSentTo(email);
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -60,6 +59,32 @@ export function InviteForm({ token, email, roleLabel, organization }: InviteForm
       );
       setSubmitting(false);
     }
+  }
+
+  if (sentTo) {
+    return (
+      <div className="auth-form">
+        <div className="alert alert-success" role="status">
+          <MailCheck size={17} aria-hidden="true" />
+          <span>
+            We sent a confirmation link to <strong>{sentTo}</strong>. Open it to
+            activate the account, then sign in.
+          </span>
+        </div>
+        <p className="auth-hint">
+          Nothing arrived? Check spam, or{" "}
+          <Link href="/forgot-password">reset your password</Link> — that
+          confirms the address too.
+        </p>
+        <Link
+          href="/login"
+          className="button button-primary button-large auth-submit"
+        >
+          Go to sign in
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -143,7 +168,7 @@ export function InviteForm({ token, email, roleLabel, organization }: InviteForm
           </>
         ) : (
           <>
-            Accept &amp; sign in
+            Create account
             <ArrowRight size={18} aria-hidden="true" />
           </>
         )}

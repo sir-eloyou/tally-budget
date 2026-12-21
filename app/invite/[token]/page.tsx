@@ -56,7 +56,7 @@ export default async function InvitePage({
           You&apos;ve been invited to <em>help with the ward books.</em>
         </>
       }
-      intro="Set your name and a password to activate your account. Your role decides what you can see and do."
+      intro="Set your name and a password, then confirm your email address to activate the account. Your role decides what you can see and do."
     >
       <InviteForm
         token={token}

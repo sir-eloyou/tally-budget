@@ -1,9 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
 import { isSameOrigin } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { recordEmailConfirmation } from "@/lib/verification";
 import {
   verifyInviteTokenHash,
   verifyRecoveryToken,
@@ -40,18 +40,11 @@ export async function POST(request: Request) {
       (item) => item.email.toLowerCase() === identity.email && item.active,
     );
     if (!user) return;
-    const now = new Date().toISOString();
-    db.audit.push({
-      id: randomUUID(),
-      at: now,
-      actorId: user.id,
-      actorName: user.name,
-      actorRole: user.role,
-      action: "account.confirm",
-      entityType: "user",
-      entityId: user.id,
-      summary: `Confirmed the email address for ${user.email}`,
-    });
+    recordEmailConfirmation(
+      db,
+      user,
+      `Confirmed the email address for ${user.email}`,
+    );
   });
 
   return NextResponse.json({ email: identity.email });

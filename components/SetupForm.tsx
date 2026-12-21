@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CircleAlert, LoaderCircle, MailCheck } from "lucide-react";
 import { ROLE_LABELS, type Role } from "@/lib/types";
 
 export function SetupForm() {
-  const router = useRouter();
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [wardName, setWardName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -56,8 +56,7 @@ export function SetupForm() {
       if (!response.ok) {
         throw new Error(result?.error || "Could not set up the ward.");
       }
-      router.push("/");
-      router.refresh();
+      setSentTo(email.trim());
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -66,6 +65,32 @@ export function SetupForm() {
       );
       setSubmitting(false);
     }
+  }
+
+  if (sentTo) {
+    return (
+      <div className="auth-form">
+        <div className="alert alert-success" role="status">
+          <MailCheck size={17} aria-hidden="true" />
+          <span>
+            We sent a confirmation link to <strong>{sentTo}</strong>. Open it to
+            activate the account, then sign in.
+          </span>
+        </div>
+        <p className="auth-hint">
+          Nothing arrived? Check spam, or{" "}
+          <Link href="/forgot-password">reset your password</Link> — that
+          confirms the address too.
+        </p>
+        <Link
+          href="/login"
+          className="button button-primary button-large auth-submit"
+        >
+          Go to sign in
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+    );
   }
 
   return (

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
-import { createSession, hashToken, isSameOrigin, toPublicUser } from "@/lib/auth";
+import { hashToken, isSameOrigin, toPublicUser } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { siteOrigin } from "@/lib/site";
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     return jsonError(result.error ?? "Could not accept the invitation.", 400);
   }
 
-  await createSession(result.user.id, request);
+  // The account stays locked until the emailed address is confirmed.
   try {
     await sendAccountConfirmationEmail(
       result.user.email,
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     // The account exists either way; a confirmation mail failure is not fatal.
   }
   return NextResponse.json(
-    { user: toPublicUser(result.user) },
+    { user: toPublicUser(result.user), requiresEmailConfirmation: true },
     { status: 201 },
   );
 }

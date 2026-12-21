@@ -4,6 +4,7 @@ import { jsonError, readJsonObject } from "@/lib/api";
 import { createSession, toPublicUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
+import { isEmailConfirmed } from "@/lib/verification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,6 +65,17 @@ export async function POST(request: Request) {
     const store = attemptsStore();
     store.set(key, [...recentFailures(key, now), now]);
     return jsonError("Email or password is incorrect.", 401);
+  }
+
+  if (!isEmailConfirmed(db, user)) {
+    return NextResponse.json(
+      {
+        error:
+          "Confirm your email address before signing in. Open the confirmation link we emailed you, or reset your password to verify it.",
+        code: "email_unverified",
+      },
+      { status: 403 },
+    );
   }
 
   attemptsStore().delete(key);

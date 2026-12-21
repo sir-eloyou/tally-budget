@@ -462,16 +462,16 @@ export async function mutateDb<T>(
     const db = await readDatabase();
     const before = structuredClone(db);
     const result = await mutator(db);
-    await Promise.all([
-      syncTable("wards", before.wards, db.wards, wardToRow),
-      syncTable("users", before.users, db.users, userToRow),
-      syncTable("sessions", before.sessions, db.sessions, sessionToRow),
-      syncTable("invites", before.invites, db.invites, inviteToRow),
-      syncTable("allocations", before.allocations, db.allocations, allocationToRow),
-      syncTable("activities", before.activities, db.activities, activityToRow),
-      syncTable("expenses", before.expenses, db.expenses, expenseToRow),
-      syncTable("audit_log", before.audit, db.audit, auditToRow),
-    ]);
+    // Sequential on purpose: foreign keys mean a ward must exist before its
+    // users, a user before a session, an activity before its expenses.
+    await syncTable("wards", before.wards, db.wards, wardToRow);
+    await syncTable("users", before.users, db.users, userToRow);
+    await syncTable("sessions", before.sessions, db.sessions, sessionToRow);
+    await syncTable("invites", before.invites, db.invites, inviteToRow);
+    await syncTable("allocations", before.allocations, db.allocations, allocationToRow);
+    await syncTable("activities", before.activities, db.activities, activityToRow);
+    await syncTable("expenses", before.expenses, db.expenses, expenseToRow);
+    await syncTable("audit_log", before.audit, db.audit, auditToRow);
     return result;
   });
 }

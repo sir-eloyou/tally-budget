@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getDb, mutateDb } from "./db";
 import type { PublicUser, User } from "./types";
 import { isSupabaseConfigured } from "./supabase";
+import { isEmailConfirmed } from "./verification";
 
 export const SESSION_COOKIE = "tally_session";
 const SESSION_DAYS = 7;
@@ -47,7 +48,9 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   const user = db.users.find(
     (item) => item.id === session.userId && item.active,
   );
-  return user ? toPublicUser(user) : null;
+  // Unconfirmed accounts stay signed out even if they hold a session cookie.
+  if (!user || !isEmailConfirmed(db, user)) return null;
+  return toPublicUser(user);
 }
 
 /** Page-level guard: send signed-out visitors to the sign-in page. */

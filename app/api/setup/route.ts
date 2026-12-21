@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { jsonError, readJsonObject } from "@/lib/api";
-import { createSession, isSameOrigin, toPublicUser } from "@/lib/auth";
+import { isSameOrigin, toPublicUser } from "@/lib/auth";
 import { mutateDb } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { siteOrigin } from "@/lib/site";
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     );
   }
 
-  await createSession(created.id, request);
+  // The account stays locked until the emailed address is confirmed.
   try {
     await sendAccountConfirmationEmail(
       created.email,
@@ -107,5 +107,8 @@ export async function POST(request: Request) {
     // The account exists either way; a confirmation mail failure is not fatal.
   }
   const publicUser: PublicUser = toPublicUser(created);
-  return NextResponse.json({ user: publicUser }, { status: 201 });
+  return NextResponse.json(
+    { user: publicUser, requiresEmailConfirmation: true },
+    { status: 201 },
+  );
 }
