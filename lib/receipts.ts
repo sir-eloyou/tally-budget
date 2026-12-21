@@ -45,15 +45,20 @@ function extensionFromMime(mime: ReceiptMimeType): string {
   return MIME_EXTENSIONS[mime];
 }
 
-// Ensure a storage bucket exists for receipts
+// Ensure a storage bucket exists for receipts. Uses the storage admin API so
+// it works with the service-role key, with no SQL RPC required.
+let receiptsBucketReady = false;
+
 async function ensureReceiptsBucket(): Promise<void> {
-  const { error } = await supabase.rpc("exec_sql", {
-    sql: `INSERT INTO storage.buckets (id, name, public) VALUES ('receipts', 'receipts', false) ON CONFLICT (id) DO NOTHING`,
+  if (receiptsBucketReady) return;
+  const { error } = await supabase.storage.createBucket("receipts", {
+    public: false,
   });
-  // If RPC not available / bucket already exists, ignore
-  if (error && error.code !== "PGRST116") {
-    console.warn("Bucket ensure (non-fatal):", error?.message);
+  if (!error || /already exists|duplicate/i.test(error.message)) {
+    receiptsBucketReady = true;
+    return;
   }
+  console.warn("Bucket ensure (non-fatal):", error.message);
 }
 
 // ---------------------------------------------------------------------------
