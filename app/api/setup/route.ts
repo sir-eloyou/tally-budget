@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     const ward: Ward = {
       id: randomUUID(),
       name: wardName,
-      currency: "USD",
+      currency: "PHP",
       createdAt: now,
     };
     const user: User = {

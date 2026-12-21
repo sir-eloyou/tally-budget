@@ -63,7 +63,7 @@ export async function PUT(request: Request) {
   const saved = await mutateDb((db) => {
     const ward = db.wards.find((item) => item.id === actor.wardId);
     if (!ward) return { error: "Set up the ward before adding budget allocations." };
-    const currency: CurrencyCode = ward.currency ?? "USD";
+    const currency: CurrencyCode = ward.currency ?? "PHP";
     const changes: string[] = [];
 
     for (const item of parsed) {

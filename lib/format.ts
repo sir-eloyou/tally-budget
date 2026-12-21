@@ -18,7 +18,7 @@ function numberFormatter(decimals: number): Intl.NumberFormat {
 
 export function formatCurrency(
   cents: number,
-  currency: CurrencyCode | string | null = "USD",
+  currency: CurrencyCode | string | null = "PHP",
 ): string {
   const meta = getCurrency(currency);
   const value = numberFormatter(meta.decimals).format(Math.abs(cents) / 100);
@@ -29,7 +29,7 @@ export function formatCurrency(
 
 export function formatWholeCurrency(
   cents: number,
-  currency: CurrencyCode | string | null = "USD",
+  currency: CurrencyCode | string | null = "PHP",
 ): string {
   const meta = getCurrency(currency);
   const value = numberFormatter(0).format(Math.round(Math.abs(cents) / 100));

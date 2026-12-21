@@ -51,7 +51,7 @@ export const CURRENCIES = [
 
 export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
 
-export const DEFAULT_CURRENCY: CurrencyCode = "USD";
+export const DEFAULT_CURRENCY: CurrencyCode = "PHP";
 
 export const ROLES = ["bishopric", "clerk", "leader", "member"] as const;
 
