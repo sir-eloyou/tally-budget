@@ -1,0 +1,153 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+
+interface InviteFormProps {
+  token: string;
+  email: string;
+  roleLabel: string;
+  organization: string | null;
+}
+
+export function InviteForm({ token, email, roleLabel, organization }: InviteFormProps) {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+
+    if (name.trim().length < 2) {
+      setError("Enter your name (at least 2 characters).");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Choose a password with at least 8 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("The passwords don't match.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/invites/accept", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, name: name.trim(), password }),
+      });
+      const result = (await response.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+      if (!response.ok) {
+        throw new Error(result?.error || "Could not accept the invitation.");
+      }
+      router.push("/");
+      router.refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not accept the invitation. Please try again.",
+      );
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      <div className="invite-summary">
+        <span className="invite-summary-label">Invitation for</span>
+        <strong>{email}</strong>
+        <span className="invite-summary-role">
+          {roleLabel}
+          {organization ? ` · ${organization}` : ""}
+        </span>
+      </div>
+
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          <CircleAlert size={17} aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      <div className="field">
+        <label htmlFor="invite-name">
+          Your name <span className="req">*</span>
+        </label>
+        <input
+          id="invite-name"
+          name="name"
+          className="input"
+          type="text"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="e.g. Brother Thompson"
+          autoComplete="name"
+          autoFocus
+        />
+      </div>
+
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="invite-password">
+            Password <span className="req">*</span>
+          </label>
+          <input
+            id="invite-password"
+            name="password"
+            className="input"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="invite-confirm">
+            Confirm password <span className="req">*</span>
+          </label>
+          <input
+            id="invite-confirm"
+            name="confirm"
+            className="input"
+            type="password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            placeholder="Type it again"
+            autoComplete="new-password"
+          />
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        className="button button-primary button-large auth-submit"
+        disabled={submitting}
+        aria-busy={submitting}
+      >
+        {submitting ? (
+          <>
+            <LoaderCircle size={18} className="spin" aria-hidden="true" />
+            Creating account…
+          </>
+        ) : (
+          <>
+            Accept &amp; sign in
+            <ArrowRight size={18} aria-hidden="true" />
+          </>
+        )}
+      </button>
+    </form>
+  );
+}
