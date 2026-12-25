@@ -32,22 +32,23 @@ class _InviteAcceptScreenState extends State<InviteAcceptScreen> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _busy ? null : () async {
+              final ctx = context;
               setState(() => _busy = true);
               final r = await api.post('/api/invites/accept', body: {
                 'token': _token.text.trim(),
                 'name': _name.text.trim(),
                 'password': _password.text,
               });
-              if (!context.mounted) return;
+              if (!ctx.mounted) return;
               setState(() => _busy = false);
               if (r.ok) {
                 final j = r.json() as Map<String, dynamic>;
                 auth.user = null; // will init
                 // set session already captured by api client
                 await auth.init();
-                if (context.mounted) Navigator.pop(context);
+                if (ctx.mounted) Navigator.pop(ctx);
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
               }
             },
             child: _busy ? const CircularProgressIndicator() : const Text('Accept'),
