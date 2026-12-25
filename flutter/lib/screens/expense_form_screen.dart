@@ -88,8 +88,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 'date': _date.toIso8601String().substring(0, 10),
                 'note': _note.text.trim(),
               }, _fileBytes!, _fileName ?? 'receipt', _mime);
+              if (!context.mounted) return;
               setState(() => _busy = false);
-              if (!mounted) return;
               if (r.ok) {
                 Navigator.pop(context, true);
               } else {
