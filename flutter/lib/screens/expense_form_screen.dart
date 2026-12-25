@@ -76,8 +76,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _busy ? null : () async {
+              final ctx = context;
               if (_fileBytes == null) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Receipt required')));
+                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Receipt required')));
                 return;
               }
               setState(() => _busy = true);
@@ -88,12 +89,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 'date': _date.toIso8601String().substring(0, 10),
                 'note': _note.text.trim(),
               }, _fileBytes!, _fileName ?? 'receipt', _mime);
-              if (!context.mounted) return;
+              if (!ctx.mounted) return;
               setState(() => _busy = false);
               if (r.ok) {
-                Navigator.pop(context, true);
+                Navigator.pop(ctx, true);
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
               }
             },
             child: _busy ? const CircularProgressIndicator() : const Text('Submit expense'),
