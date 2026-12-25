@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../core/auth_controller.dart';
 import '../models/models.dart';
-import '../utils/currency.dart';
 import '../utils/format.dart';
 import '../utils/permissions.dart';
 
@@ -18,7 +17,6 @@ class ActivityDetailScreen extends StatefulWidget {
 class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   Activity? _activity;
   List<Expense> _expenses = [];
-  List<AuditEntry> _audit = [];
   bool _loading = true;
 
   @override
@@ -37,7 +35,6 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
       _expenses = (j['activity']['expenses'] != null)
           ? (j['activity']['expenses'] as List).map((e) => Expense.fromJson(e as Map<String, dynamic>)).toList()
           : [];
-      _audit = (j['audit'] as List? ?? []).map((e) => AuditEntry.fromJson(e as Map<String, dynamic>)).toList();
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -45,7 +42,8 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   Future<void> _action(String action) async {
     final api = context.read<ApiClient>();
     final r = await api.patch('/api/activities/${widget.activityId}', body: {'action': action});
-    if (r.ok) _load();
+    if (!mounted) return;
+    if (r.ok) { _load(); }
     else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
@@ -54,7 +52,8 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   Future<void> _reviewExpense(String expenseId, String action, {String note = ''}) async {
     final api = context.read<ApiClient>();
     final r = await api.patch('/api/expenses/$expenseId', body: {'action': action, 'note': note});
-    if (r.ok) _load();
+    if (!mounted) return;
+    if (r.ok) { _load(); }
     else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
