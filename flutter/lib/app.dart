@@ -21,7 +21,6 @@ class TallyApp extends StatelessWidget {
           primary: const Color(0xFF174D3A),
           secondary: const Color(0xFFC76542),
           surface: const Color(0xFFFDFBF5),
-          background: const Color(0xFFF3EFE5),
         ),
         scaffoldBackgroundColor: const Color(0xFFF3EFE5),
         textTheme: GoogleFonts.manropeTextTheme().copyWith(
