@@ -7,7 +7,7 @@ String formatCurrency(int cents, String currencyCode) {
   final fmt = NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: meta.decimals);
   final numStr = fmt.format(value);
   final last = meta.symbol.isNotEmpty ? meta.symbol.substring(meta.symbol.length - 1) : '';
-  final gap = RegExp(r'[\t\u00A0\u202F\u2009\u200A\u200B]').hasMatch(last) ? '' : ' ';
+  final gap = RegExp(r'[\$€£¥₩₱₹₵₦]').hasMatch(last) ? '' : ' ';
   final sign = cents < 0 ? '-' : '';
   return '$sign${meta.symbol}$gap$numStr';
 }
