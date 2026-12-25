@@ -30,7 +30,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     try {
       final r = await api.get('/api/activities');
       if (r.ok) {
@@ -47,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       _error = e.toString();
     }
-    if (context.mounted) setState(() => _loading = false);
+    if (ctx.mounted) setState(() => _loading = false);
   }
 
   @override
