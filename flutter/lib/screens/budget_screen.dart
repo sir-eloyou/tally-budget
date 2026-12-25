@@ -38,7 +38,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
         _controllers.putIfAbsent(row.organization, () => TextEditingController(text: row.allocatedCents == null ? '' : (row.allocatedCents! / 100).toString()));
       }
     }
-    if (mounted) setState(() => _loading = false);
+    if (context.mounted) setState(() => _loading = false);
   }
 
   Future<void> _save() async {
@@ -50,12 +50,13 @@ class _BudgetScreenState extends State<BudgetScreen> {
       amounts[row.organization] = t.isEmpty ? null : t;
     }
     final r = await api.put('/api/allocations', body: {'year': _year, 'amounts': amounts});
+    if (!context.mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved')));
       _load();
     } else {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
   }
 
