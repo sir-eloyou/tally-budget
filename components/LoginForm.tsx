@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { ResendConfirmation } from "@/components/ResendConfirmation";
 
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -21,6 +24,7 @@ export function LoginForm() {
 
     setSubmitting(true);
     setError(null);
+    setUnverified(false);
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
@@ -28,9 +32,10 @@ export function LoginForm() {
         body: JSON.stringify({ email: email.trim(), password }),
       });
       const result = (await response.json().catch(() => null)) as
-        | { error?: string }
+        | { error?: string; code?: string }
         | null;
       if (!response.ok) {
+        setUnverified(result?.code === "email_unverified");
         throw new Error(result?.error || "Could not sign in. Please try again.");
       }
       router.push("/");
@@ -52,6 +57,16 @@ export function LoginForm() {
           <CircleAlert size={17} aria-hidden="true" />
           <span>{error}</span>
         </div>
+      ) : null}
+
+      {unverified ? (
+        <>
+          <p className="auth-hint">
+            Need a link? <Link href="/forgot-password">Reset your password</Link>{" "}
+            — that confirms the address too.
+          </p>
+          <ResendConfirmation email={email} />
+        </>
       ) : null}
 
       <div className="field">

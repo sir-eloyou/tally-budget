@@ -4,6 +4,7 @@
 # next.js
 /.next/
 /out/
+/public/flutter/
 next-env.d.ts
 *.tsbuildinfo
 
@@ -17,3 +18,4 @@ next-env.d.ts
 # misc
 .DS_Store
 npm-debug.log*
+.vercel

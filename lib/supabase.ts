@@ -1,9 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isLocalDb } from "./localDb";
 
 let _client: SupabaseClient | null = null;
 let _checked = false;
 
 export function isSupabaseConfigured(): boolean {
+  if (isLocalDb()) return true;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   return Boolean(url && key);

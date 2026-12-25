@@ -1,3 +1,8 @@
+import {
+  isLocalDb,
+  readLocalDb,
+  writeLocalDb,
+} from "./localDb";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import type {
   Activity,
@@ -29,6 +34,8 @@ type UserRow = {
   role: string;
   organization: string | null;
   password_hash: string;
+  reset_token_hash: string | null;
+  reset_expires_at: string | null;
   active: boolean;
   created_at: string;
 };
@@ -52,6 +59,7 @@ type InviteRow = {
 };
 type AllocationRow = {
   id: string;
+  ward_id: string | null;
   year: number;
   organization: string;
   amount_cents: number | string;
@@ -61,6 +69,7 @@ type AllocationRow = {
 };
 type ActivityRow = {
   id: string;
+  ward_id: string | null;
   name: string;
   description: string;
   category: string;
@@ -116,6 +125,8 @@ function rowToUser(r: UserRow): User {
     role: r.role as User["role"],
     organization: r.organization as User["organization"],
     passwordHash: r.password_hash,
+    resetTokenHash: r.reset_token_hash,
+    resetExpiresAt: r.reset_expires_at,
     active: r.active,
     createdAt: r.created_at,
   };
@@ -129,6 +140,8 @@ function userToRow(u: User): UserRow {
     role: u.role,
     organization: u.organization,
     password_hash: u.passwordHash,
+    reset_token_hash: u.resetTokenHash,
+    reset_expires_at: u.resetExpiresAt,
     active: u.active,
     created_at: u.createdAt,
   };
@@ -173,6 +186,7 @@ function inviteToRow(i: Invite): InviteRow {
 function rowToAllocation(r: AllocationRow): BudgetAllocation {
   return {
     id: r.id,
+    wardId: r.ward_id ?? "",
     year: r.year,
     organization: r.organization as BudgetAllocation["organization"],
     amountCents: Number(r.amount_cents),
@@ -184,6 +198,7 @@ function rowToAllocation(r: AllocationRow): BudgetAllocation {
 function allocationToRow(a: BudgetAllocation): AllocationRow {
   return {
     id: a.id,
+    ward_id: a.wardId || null,
     year: a.year,
     organization: a.organization,
     amount_cents: a.amountCents,
@@ -196,6 +211,7 @@ function allocationToRow(a: BudgetAllocation): AllocationRow {
 function rowToActivity(r: ActivityRow): Activity {
   return {
     id: r.id,
+    wardId: r.ward_id ?? "",
     name: r.name,
     description: r.description,
     category: r.category as Activity["category"],
@@ -211,6 +227,7 @@ function rowToActivity(r: ActivityRow): Activity {
 function activityToRow(a: Activity): ActivityRow {
   return {
     id: a.id,
+    ward_id: a.wardId || null,
     name: a.name,
     description: a.description,
     category: a.category,
@@ -355,23 +372,71 @@ async function readDatabase(): Promise<Database> {
   };
 }
 
-async function syncTable<TDomain, TRow>(
+// Columns the live database does not have yet (for example when a migration
+// has not been applied). Writes retry without them so the app keeps working in
+// single-ward fallback mode instead of failing every save.
+const droppedColumns = new Map<string, Set<string>>();
+
+export function isColumnDropped(table: string, column: string): boolean {
+  return droppedColumns.get(table)?.has(column) ?? false;
+}
+
+function missingColumn(error: { message: string; code?: string }): string | null {
+  const quoted = /Could not find the '([^']+)' column/.exec(error.message);
+  if (quoted) return quoted[1];
+  const qualified = /column ["']?(?:\w+\.)?["']?(\w+)["']? does not exist/.exec(
+    error.message,
+  );
+  if (qualified) return qualified[1];
+  return null;
+}
+
+async function syncTable<TDomain>(
   table: string,
-  oldIds: string[],
+  oldItems: TDomain[],
   newItems: TDomain[],
-  toRow: (item: TDomain) => TRow,
+  toRow: (item: TDomain) => Record<string, unknown>,
 ) {
-  const newIds = new Set(newItems.map((item) => (item as { id: string }).id));
-  const removed = oldIds.filter((id) => !newIds.has(id));
+  const idOf = (item: TDomain) => (item as { id: string }).id;
+  const newIds = new Set(newItems.map(idOf));
+  const removed = oldItems.map(idOf).filter((id) => !newIds.has(id));
   if (removed.length > 0) {
     const { error } = await supabase.from(table).delete().in("id", removed);
     if (error) throw new Error(error.message);
   }
-  if (newItems.length > 0) {
-    const rows = newItems.map(toRow);
-    const { error } = await supabase.from(table).upsert(rows as never, { onConflict: "id" });
-    if (error) throw new Error(error.message);
+
+  // Only send rows that actually changed; unchanged rows must not be rewritten.
+  const oldById = new Map(oldItems.map((item) => [idOf(item), item]));
+  const changed = newItems.filter((item) => {
+    const previous = oldById.get(idOf(item));
+    return !previous || JSON.stringify(previous) !== JSON.stringify(item);
+  });
+  if (changed.length === 0) return;
+
+  const rows = changed.map(toRow);
+  let dropped = droppedColumns.get(table);
+  if (!dropped) {
+    dropped = new Set<string>();
+    droppedColumns.set(table, dropped);
   }
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const payload = rows.map((row) => {
+      if (dropped.size === 0) return row;
+      const clean = { ...row };
+      for (const column of dropped) delete clean[column];
+      return clean;
+    });
+    const { error } = await supabase
+      .from(table)
+      .upsert(payload as never, { onConflict: "id" });
+    if (!error) return;
+
+    const column = missingColumn(error);
+    if (!column || !(column in rows[0])) throw new Error(error.message);
+    dropped.add(column);
+  }
+  throw new Error(`Could not save ${table}: the database schema is out of date.`);
 }
 
 const emptyDatabase = (): Database => ({
@@ -386,6 +451,7 @@ const emptyDatabase = (): Database => ({
 });
 
 export async function getDb(): Promise<Database> {
+  if (isLocalDb()) return readLocalDb();
   if (!isSupabaseConfigured()) return emptyDatabase();
   return readDatabase();
 }
@@ -393,6 +459,14 @@ export async function getDb(): Promise<Database> {
 export async function mutateDb<T>(
   mutator: (db: Database) => T | Promise<T>,
 ): Promise<T> {
+  if (isLocalDb()) {
+    return withDatabaseLock(async () => {
+      const db = await readLocalDb();
+      const result = await mutator(db);
+      await writeLocalDb(db);
+      return result;
+    });
+  }
   if (!isSupabaseConfigured()) {
     throw new Error(
       "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
@@ -400,27 +474,18 @@ export async function mutateDb<T>(
   }
   return withDatabaseLock(async () => {
     const db = await readDatabase();
-    const oldIds = {
-      wards: db.wards.map((w) => w.id),
-      users: db.users.map((u) => u.id),
-      sessions: db.sessions.map((s) => s.id),
-      invites: db.invites.map((i) => i.id),
-      allocations: db.allocations.map((a) => a.id),
-      activities: db.activities.map((a) => a.id),
-      expenses: db.expenses.map((e) => e.id),
-      audit: db.audit.map((a) => a.id),
-    };
+    const before = structuredClone(db);
     const result = await mutator(db);
-    await Promise.all([
-      syncTable("wards", oldIds.wards, db.wards, wardToRow),
-      syncTable("users", oldIds.users, db.users, userToRow),
-      syncTable("sessions", oldIds.sessions, db.sessions, sessionToRow),
-      syncTable("invites", oldIds.invites, db.invites, inviteToRow),
-      syncTable("allocations", oldIds.allocations, db.allocations, allocationToRow),
-      syncTable("activities", oldIds.activities, db.activities, activityToRow),
-      syncTable("expenses", oldIds.expenses, db.expenses, expenseToRow),
-      syncTable("audit_log", oldIds.audit, db.audit, auditToRow),
-    ]);
+    // Sequential on purpose: foreign keys mean a ward must exist before its
+    // users, a user before a session, an activity before its expenses.
+    await syncTable("wards", before.wards, db.wards, wardToRow);
+    await syncTable("users", before.users, db.users, userToRow);
+    await syncTable("sessions", before.sessions, db.sessions, sessionToRow);
+    await syncTable("invites", before.invites, db.invites, inviteToRow);
+    await syncTable("allocations", before.allocations, db.allocations, allocationToRow);
+    await syncTable("activities", before.activities, db.activities, activityToRow);
+    await syncTable("expenses", before.expenses, db.expenses, expenseToRow);
+    await syncTable("audit_log", before.audit, db.audit, auditToRow);
     return result;
   });
 }

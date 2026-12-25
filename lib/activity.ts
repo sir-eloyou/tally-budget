@@ -1,5 +1,6 @@
 import { normalizeCurrency } from "./currency";
 import { isLeadership } from "./permissions";
+import { activitiesInWard } from "./wardScope";
 import type {
   Activity,
   ActivityDetail,
@@ -77,7 +78,9 @@ export function listVisibleActivitySummaries(
   db: Database,
   user: PublicUser,
 ): ActivitySummary[] {
-  const summaries = listActivitySummaries(db);
+  const wardActivities = activitiesInWard(db, user.wardId);
+  const wardDb = { ...db, activities: wardActivities };
+  const summaries = listActivitySummaries(wardDb);
   if (user.role === "member" || isLeadership(user)) return summaries;
   return summaries.filter((activity) => activity.category === user.organization);
 }

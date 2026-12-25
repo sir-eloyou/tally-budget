@@ -51,7 +51,7 @@ export const CURRENCIES = [
 
 export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
 
-export const DEFAULT_CURRENCY: CurrencyCode = "USD";
+export const DEFAULT_CURRENCY: CurrencyCode = "PHP";
 
 export const ROLES = ["bishopric", "clerk", "leader", "member"] as const;
 
@@ -116,6 +116,8 @@ export interface User {
   role: Role;
   organization: Organization | null;
   passwordHash: string;
+  resetTokenHash: string | null;
+  resetExpiresAt: string | null;
   active: boolean;
   createdAt: string;
 }
@@ -144,6 +146,7 @@ export interface Invite {
 
 export interface BudgetAllocation {
   id: string;
+  wardId: string;
   year: number;
   organization: Organization;
   amountCents: number;
@@ -213,6 +216,7 @@ export interface Expense {
 
 export interface Activity {
   id: string;
+  wardId: string;
   name: string;
   description: string;
   category: ActivityCategory;

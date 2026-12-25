@@ -1,0 +1,14 @@
+# Keep the separate clients and local artifacts out of Next.js deployments.
+/mobile
+/flutter_app
+/.freebuff
+/.env*
+/public/flutter/.last_build_id
+/public/flutter/flutter.js.map
+/public/flutter/canvaskit/**/*.symbols
+/scripts
+/data
+/supabase
+/.next
+/node_modules
+*.tsbuildinfo

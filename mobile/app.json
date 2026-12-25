@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Tally Budget",
+    "slug": "tally-budget",
+    "scheme": "tallybudget",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f3efe5",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.tallybudget.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#f3efe5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Tally Budget to access your photos so you can attach receipt images to ward expenses.",
+          "cameraPermission": "Allow Tally Budget to use the camera so you can photograph receipts for ward expenses."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

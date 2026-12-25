@@ -496,7 +496,7 @@ export function ActivityForm({
           />
           <figcaption>
             <strong>Every activity starts with a plan.</strong>
-            From a ward picnic to youth camp, Tally keeps the budget and the
+            From a ward picnic to youth camp, Protect Church Funds keeps the budget and the
             receipts in one place.
           </figcaption>
         </figure>
