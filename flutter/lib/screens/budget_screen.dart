@@ -27,7 +27,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final r = await api.get('/api/allocations');
     if (r.ok) {
       final j = r.json() as Map<String, dynamic>;
@@ -38,25 +39,26 @@ class _BudgetScreenState extends State<BudgetScreen> {
         _controllers.putIfAbsent(row.organization, () => TextEditingController(text: row.allocatedCents == null ? '' : (row.allocatedCents! / 100).toString()));
       }
     }
-    if (context.mounted) setState(() => _loading = false);
+    if (ctx.mounted) setState(() => _loading = false);
   }
 
   Future<void> _save() async {
     setState(() => _busy = true);
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final amounts = <String, dynamic>{};
     for (final row in _rows) {
       final t = _controllers[row.organization]!.text.trim();
       amounts[row.organization] = t.isEmpty ? null : t;
     }
     final r = await api.put('/api/allocations', body: {'year': _year, 'amounts': amounts});
-    if (!context.mounted) return;
+    if (!ctx.mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved')));
+      if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Saved')));
       _load();
     } else {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+      if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
   }
 
