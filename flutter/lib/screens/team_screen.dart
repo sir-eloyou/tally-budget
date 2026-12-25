@@ -26,7 +26,8 @@ class _TeamScreenState extends State<TeamScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final u = await api.get('/api/users');
     final i = await api.get('/api/invites');
     if (u.ok) {
@@ -35,24 +36,25 @@ class _TeamScreenState extends State<TeamScreen> {
     if (i.ok) {
       _invites = (i.json()['invites'] as List).map((e) => Invite.fromJson(e as Map<String, dynamic>)).toList();
     }
-    if (context.mounted) setState(() => _loading = false);
+    if (ctx.mounted) setState(() => _loading = false);
   }
 
   Future<void> _invite() async {
     setState(() => _busy = true);
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final body = <String, dynamic>{'email': _email.text.trim(), 'role': _role};
     if (_role == 'leader') body['organization'] = _org;
     final r = await api.post('/api/invites', body: body);
-    if (!context.mounted) return;
+    if (!ctx.mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
       final j = r.json() as Map<String, dynamic>;
       final token = j['invite']['token'] as String;
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Invite token: $token')));
+      if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Invite token: $token')));
       _load();
     } else {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+      if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
   }
 
