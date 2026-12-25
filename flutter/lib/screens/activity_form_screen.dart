@@ -55,6 +55,7 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
           ),
           FilledButton(
             onPressed: _busy ? null : () async {
+              final ctx = context;
               setState(() => _busy = true);
               final r = await api.post('/api/activities', body: {
                 'name': _name.text.trim(),
@@ -64,12 +65,12 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
                 'currency': _currency,
                 'startDate': _start.toIso8601String().substring(0, 10),
               });
-              if (!context.mounted) return;
+              if (!ctx.mounted) return;
               setState(() => _busy = false);
               if (r.ok) {
-                Navigator.pop(context, true);
+                Navigator.pop(ctx, true);
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
               }
             },
             child: _busy ? const CircularProgressIndicator() : const Text('Create'),
