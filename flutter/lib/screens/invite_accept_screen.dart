@@ -39,11 +39,15 @@ class _InviteAcceptScreenState extends State<InviteAcceptScreen> {
                 'password': _password.text,
               });
               setState(() => _busy = false);
+              if (!mounted) return;
               if (r.ok) {
+                final j = r.json() as Map<String, dynamic>;
+                auth.user = null; // will init
+                // set session already captured by api client
                 await auth.init();
                 if (mounted) Navigator.pop(context);
               } else {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
               }
             },
             child: _busy ? const CircularProgressIndicator() : const Text('Accept'),
