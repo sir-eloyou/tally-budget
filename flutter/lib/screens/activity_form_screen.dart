@@ -64,8 +64,8 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
                 'currency': _currency,
                 'startDate': _start.toIso8601String().substring(0, 10),
               });
+              if (!context.mounted) return;
               setState(() => _busy = false);
-              if (!mounted) return;
               if (r.ok) {
                 Navigator.pop(context, true);
               } else {
