@@ -1,0 +1,46 @@
+name: Debug Build 7
+
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: stable
+
+      - name: Get dependencies
+        working-directory: flutter
+        run: flutter pub get > /dev/null
+
+      - name: Analyze
+        working-directory: flutter
+        run: flutter analyze
+
+      - name: Test
+        working-directory: flutter
+        run: flutter test
+
+      - name: Build release APK
+        working-directory: flutter
+        shell: bash
+        run: |
+          set +e
+          flutter build apk --release > /tmp/build.log 2>&1
+          rc=$?
+          echo "BUILD_EXIT=$rc"
+          echo "===== BUILD LOG (tail) ====="
+          tail -n 50 /tmp/build.log
+          exit $rc
