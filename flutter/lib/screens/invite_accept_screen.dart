@@ -42,7 +42,6 @@ class _InviteAcceptScreenState extends State<InviteAcceptScreen> {
               if (!ctx.mounted) return;
               setState(() => _busy = false);
               if (r.ok) {
-                final j = r.json() as Map<String, dynamic>;
                 auth.user = null; // will init
                 // set session already captured by api client
                 await auth.init();
