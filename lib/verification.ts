@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isLocalDb } from "./localDb";
 import type { Database, User } from "./types";
 
 // There is no `verified` column in the schema, so confirmation is derived from
@@ -10,6 +11,8 @@ export function isEmailConfirmed(
   db: Database,
   user: Pick<User, "id">,
 ): boolean {
+  // Local mode has no mail service, so accounts are usable right away.
+  if (isLocalDb()) return true;
   return db.audit.some(
     (entry) => entry.action === CONFIRM_ACTION && entry.entityId === user.id,
   );

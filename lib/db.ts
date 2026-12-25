@@ -1,3 +1,8 @@
+import {
+  isLocalDb,
+  readLocalDb,
+  writeLocalDb,
+} from "./localDb";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import type {
   Activity,
@@ -446,6 +451,7 @@ const emptyDatabase = (): Database => ({
 });
 
 export async function getDb(): Promise<Database> {
+  if (isLocalDb()) return readLocalDb();
   if (!isSupabaseConfigured()) return emptyDatabase();
   return readDatabase();
 }
@@ -453,6 +459,14 @@ export async function getDb(): Promise<Database> {
 export async function mutateDb<T>(
   mutator: (db: Database) => T | Promise<T>,
 ): Promise<T> {
+  if (isLocalDb()) {
+    return withDatabaseLock(async () => {
+      const db = await readLocalDb();
+      const result = await mutator(db);
+      await writeLocalDb(db);
+      return result;
+    });
+  }
   if (!isSupabaseConfigured()) {
     throw new Error(
       "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",

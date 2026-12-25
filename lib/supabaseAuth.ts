@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { isLocalDb } from "./localDb";
 
 // Recovery verification signs a client in, and a signed-in client sends that
 // user's JWT on every later query. Use a throwaway client for auth calls so the
@@ -70,6 +71,8 @@ export async function sendAccountConfirmationEmail(
   email: string,
   redirectTo: string,
 ): Promise<ConfirmationSendResult> {
+  // Local mode skips email confirmation entirely (see isEmailConfirmed).
+  if (isLocalDb()) return { sent: true };
   const invite = await authClient().auth.admin.inviteUserByEmail(email, {
     redirectTo,
   });

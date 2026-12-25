@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:local": "node scripts/local-dev.mjs",
+    "local:seed": "node scripts/seed-local.mjs",
+    "test:mobile": "node scripts/test-mobile-api.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"

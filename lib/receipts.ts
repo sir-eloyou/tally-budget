@@ -1,5 +1,8 @@
 import { supabase } from "./supabase";
 import { randomUUID } from "node:crypto";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { isLocalDb, localUploadsDir } from "./localDb";
 import { MAX_RECEIPT_BYTES, type Receipt, type ReceiptMimeType } from "./types";
 
 export class ReceiptValidationError extends Error {
@@ -85,19 +88,21 @@ export async function saveReceipt(file: File): Promise<Receipt> {
     );
   }
 
-  await ensureReceiptsBucket();
-
   const id = randomUUID();
   const fileExt = extensionFromMime(mimeType);
   const filePath = `${id}.${fileExt}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from("receipts")
-    .upload(filePath, bytes, { cacheControl: "3600", upsert: false });
+  if (isLocalDb()) {
+    await mkdir(localUploadsDir(), { recursive: true });
+    await writeFile(path.join(localUploadsDir(), filePath), bytes);
+  } else {
+    await ensureReceiptsBucket();
+    const { error: uploadError } = await supabase.storage
+      .from("receipts")
+      .upload(filePath, bytes, { cacheControl: "3600", upsert: false });
 
-  if (uploadError) throw new ReceiptValidationError(`Upload failed: ${uploadError.message}`);
-
-  const publicUrl = supabase.storage.from("receipts").getPublicUrl(filePath).data.publicUrl;
+    if (uploadError) throw new ReceiptValidationError(`Upload failed: ${uploadError.message}`);
+  }
 
   return {
     id,
@@ -110,6 +115,16 @@ export async function saveReceipt(file: File): Promise<Receipt> {
 
 export async function deleteReceiptFile(receipt: Receipt): Promise<void> {
   const filePath = `${receipt.id}.${extensionFromMime(receipt.mimeType)}`;
+  if (isLocalDb()) {
+    try {
+      await unlink(path.join(localUploadsDir(), filePath));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        console.error("Could not remove receipt from local storage:", error);
+      }
+    }
+    return;
+  }
   const { error } = await supabase.storage
     .from("receipts")
     .remove([filePath]);
@@ -120,6 +135,10 @@ export async function readReceiptFile(
   receipt: Receipt,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const filePath = `${receipt.id}.${extensionFromMime(receipt.mimeType)}`;
+  if (isLocalDb()) {
+    const bytes = await readFile(path.join(localUploadsDir(), filePath));
+    return Uint8Array.from(bytes);
+  }
   const { data, error } = await supabase.storage
     .from("receipts")
     .download(filePath);

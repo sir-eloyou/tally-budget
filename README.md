@@ -22,7 +22,8 @@
 
 ## 🌐 Live
 
-**https://protect-church-funds.vercel.app**
+- [Ward website](https://protect-church-funds.vercel.app)
+- [Flutter web app](https://protect-church-funds.vercel.app/flutter) · [Production build instructions](flutter_app/README.md#publish-with-the-nextjs-site)
 
 ## 🚀 Getting started
 
@@ -34,11 +35,36 @@ npm run dev
 
 Then open [http://localhost:3000](http://localhost:3000) and set up your first ward.
 
+No Supabase project handy? Run `npm run dev:local` to start against a seeded
+local JSON database (demo accounts are printed on startup), then
+`npm run test:mobile` to smoke-test the mobile API end to end.
+
+The [Flutter app](flutter_app/README.md) and [Expo app](mobile/README.md)
+share this API. For the Flutter browser demo, run `node flutter_app/tool/demo.mjs`
+instead of `npm run dev:local`, then follow the [Flutter preview instructions](flutter_app/README.md).
+
+## ✉️ Email links (confirmation & password reset)
+
+Signup confirmations, invitations, and password resets are delivered by
+Supabase Auth. The link's domain comes from the Supabase project's **Site URL**,
+so set it in **Supabase Dashboard → Authentication → URL Configuration**:
+
+- **Site URL:** `https://protect-church-funds.vercel.app`
+- **Redirect URLs:**
+  - `https://protect-church-funds.vercel.app/**`
+  - `http://localhost:3000/**` (local development)
+
+The app sends email links to the production origin (`NEXT_PUBLIC_SITE_URL`,
+or the Vercel production URL, falling back to
+`https://protect-church-funds.vercel.app`) instead of `localhost`.
+
 ## 📁 Project layout
 
 ```
 app/        # Next.js App Router pages & API routes
 components/ # UI components
+flutter_app/ # Flutter client for web, Android and iOS
+mobile/     # Expo client
 lib/        # Domain logic, DB access, ward scoping
 supabase/   # SQL migrations
 ```

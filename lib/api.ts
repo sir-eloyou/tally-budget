@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser, isSameOrigin } from "./auth";
+import { bearerToken, getUserFromRequest, isSameOrigin } from "./auth";
+import { allowedOrigin } from "./cors";
 import type { PublicUser } from "./types";
 
 export function jsonError(message: string, status: number) {
@@ -29,13 +30,18 @@ export type ApiAuth =
  * requires a signed-in, active user.
  */
 export async function authorizeApi(request: Request): Promise<ApiAuth> {
-  if (!isSameOrigin(request)) {
+  // Browser clients on approved origins authenticate explicitly. A bearer
+  // request never falls back to cookies in getUserFromRequest.
+  if (
+    !isSameOrigin(request) &&
+    !(bearerToken(request) && allowedOrigin(request.headers.get("origin")))
+  ) {
     return {
       user: null,
       response: jsonError("Cross-site request blocked.", 403),
     };
   }
-  const user = await getCurrentUser();
+  const user = await getUserFromRequest(request);
   if (!user) {
     return {
       user: null,
