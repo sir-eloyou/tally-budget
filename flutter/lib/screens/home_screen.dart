@@ -47,7 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       _error = e.toString();
     }
-    if (mounted) setState(() => _loading = false);
+    if (context.mounted) setState(() => _loading = false);
   }
 
   @override
