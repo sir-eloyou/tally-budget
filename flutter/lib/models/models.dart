@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 
 enum Role { bishopric, clerk, leader, member }
 enum Organization {
@@ -48,6 +47,7 @@ String orgLabel(Organization? o) => switch (o) {
       null => '',
     };
 
+// Map between display strings and enums
 Organization? orgFromString(String? s) {
   if (s == null) return null;
   for (final o in Organization.values) {
@@ -58,6 +58,7 @@ Organization? orgFromString(String? s) {
 
 ActivityCategory? activityCatFromString(String? s) {
   if (s == null) return null;
+  // display label == string value in web
   for (final c in ActivityCategory.values) {
     if (activityCatLabel(c) == s) return c;
   }
@@ -185,6 +186,7 @@ class Activity {
   final String createdBy;
   final ActivityStatus status;
   final String createdAt;
+  // summary fields (optional)
   final int? spentCents;
   final int? pendingCents;
   final int? remainingCents;
