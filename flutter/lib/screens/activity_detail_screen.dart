@@ -36,13 +36,13 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
           ? (j['activity']['expenses'] as List).map((e) => Expense.fromJson(e as Map<String, dynamic>)).toList()
           : [];
     }
-    if (mounted) setState(() => _loading = false);
+    if (context.mounted) setState(() => _loading = false);
   }
 
   Future<void> _action(String action) async {
     final api = context.read<ApiClient>();
     final r = await api.patch('/api/activities/${widget.activityId}', body: {'action': action});
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (r.ok) { _load(); }
     else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
@@ -52,7 +52,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   Future<void> _reviewExpense(String expenseId, String action, {String note = ''}) async {
     final api = context.read<ApiClient>();
     final r = await api.patch('/api/expenses/$expenseId', body: {'action': action, 'note': note});
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (r.ok) { _load(); }
     else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
