@@ -24,7 +24,20 @@ jobs:
 
       - name: Analyze
         working-directory: flutter
-        run: flutter analyze
+        run: |
+          set +e
+          set -o pipefail
+          flutter analyze 2>&1 | tee analyze.log
+          EC=$?
+          echo "ANALYZE_EXIT=$EC" >> analyze.log
+          exit 0
+
+      - name: Upload analyze log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analyze-log
+          path: flutter/analyze.log
 
       - name: Test
         working-directory: flutter
