@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/api_client.dart';
-import '../models/models.dart';
-import '../utils/format.dart';
 
 class ActivityFormScreen extends StatefulWidget {
   const ActivityFormScreen({super.key});
@@ -17,7 +15,6 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
   String _category = 'Ward Activity';
   String _currency = 'USD';
   DateTime _start = DateTime.now();
-  DateTime? _end;
   bool _busy = false;
 
   @override
@@ -68,8 +65,9 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
                 'startDate': _start.toIso8601String().substring(0, 10),
               });
               setState(() => _busy = false);
+              if (!mounted) return;
               if (r.ok) {
-                if (mounted) Navigator.pop(context, true);
+                Navigator.pop(context, true);
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
               }
