@@ -1,4 +1,4 @@
-package app.tallybudget.tally_budget
+package app.tallybudget.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 
