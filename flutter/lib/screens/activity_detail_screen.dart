@@ -27,7 +27,8 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final r = await api.get('/api/activities/${widget.activityId}');
     if (r.ok) {
       final j = r.json() as Map<String, dynamic>;
@@ -36,26 +37,28 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
           ? (j['activity']['expenses'] as List).map((e) => Expense.fromJson(e as Map<String, dynamic>)).toList()
           : [];
     }
-    if (context.mounted) setState(() => _loading = false);
+    if (ctx.mounted) setState(() => _loading = false);
   }
 
   Future<void> _action(String action) async {
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final r = await api.patch('/api/activities/${widget.activityId}', body: {'action': action});
-    if (!context.mounted) return;
+    if (!ctx.mounted) return;
     if (r.ok) { _load(); }
     else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
   }
 
   Future<void> _reviewExpense(String expenseId, String action, {String note = ''}) async {
-    final api = context.read<ApiClient>();
+    final ctx = context;
+    final api = ctx.read<ApiClient>();
     final r = await api.patch('/api/expenses/$expenseId', body: {'action': action, 'note': note});
-    if (!context.mounted) return;
+    if (!ctx.mounted) return;
     if (r.ok) { _load(); }
     else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
     }
   }
 
