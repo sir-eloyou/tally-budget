@@ -1,0 +1,20 @@
+name: Debug Flutter Test
+
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter quietly
+        run: |
+          curl -sL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.0-stable.tar.xz -o /tmp/flutter.tar.xz
+          tar -xf /tmp/flutter.tar.xz -C /tmp
+          echo "/tmp/flutter/bin" >> $GITHUB_PATH
+      - name: Pub get
+        working-directory: flutter
+        run: flutter pub get > /dev/null 2>&1
+      - name: Test
+        working-directory: flutter
+        run: flutter test
