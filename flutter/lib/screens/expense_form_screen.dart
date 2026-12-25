@@ -89,8 +89,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 'note': _note.text.trim(),
               }, _fileBytes!, _fileName ?? 'receipt', _mime);
               setState(() => _busy = false);
+              if (!mounted) return;
               if (r.ok) {
-                if (mounted) Navigator.pop(context, true);
+                Navigator.pop(context, true);
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((r.json() as Map?)?['error']?.toString() ?? 'Failed')));
               }
