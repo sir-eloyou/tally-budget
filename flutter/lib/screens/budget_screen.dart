@@ -15,7 +15,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
   List<OrgBudgetSummary> _rows = [];
   bool _canEdit = false;
   int _year = DateTime.now().year;
-  String _currency = 'USD';
   bool _loading = true;
   bool _busy = false;
   final Map<String, TextEditingController> _controllers = {};
@@ -33,7 +32,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
     if (r.ok) {
       final j = r.json() as Map<String, dynamic>;
       _year = (j['year'] as num).toInt();
-      _currency = j['wardCurrency'] as String;
       _canEdit = j['canEdit'] as bool;
       _rows = (j['rows'] as List).map((e) => OrgBudgetSummary.fromJson(e as Map<String, dynamic>)).toList();
       for (final row in _rows) {
@@ -63,7 +61,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthController>();
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
       appBar: AppBar(title: Text('Budget $_year')),
